@@ -11,7 +11,14 @@ test('CLI help works outside a home for the root and each command', () => {
   assert.match(overview, /help \[command\]/);
   for (const args of [[], ['--help'], ['-h']])
     assert.equal(invoke(...args), overview);
-  for (const command of ['init', 'add', 'remove', 'setup', 'validate']) {
+  for (const command of [
+    'init',
+    'add',
+    'remove',
+    'setup',
+    'pull',
+    'validate',
+  ]) {
     const help = invoke('help', command);
     assert.match(help, new RegExp(`Usage: ultrahome ${command}\\b`));
     assert.equal(invoke(command, '--help'), help);
@@ -19,7 +26,7 @@ test('CLI help works outside a home for the root and each command', () => {
   }
   assert.match(invoke('help', 'add'), /<source> \[path\]/);
   assert.equal(invoke('rm', '--help'), invoke('help', 'remove'));
-  for (const command of ['setup', 'validate', 'remove a'])
+  for (const command of ['setup', 'pull', 'validate', 'remove a'])
     assert.match(
       run(tmpdir(), process.execPath, [cli, ...command.split(' ')], true),
       /No home found/,

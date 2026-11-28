@@ -50,6 +50,33 @@ export function git(cwd, args, check = true, input) {
   return result;
 }
 
+// Runs Git on the terminal, as if the user typed the command, so they see its
+// output and can answer its prompts. Returns whether it succeeded.
+export function gitInTerminal(cwd, args, extra) {
+  const result = spawnSync('git', ['-C', cwd, ...args], {
+    stdio: 'inherit',
+    env: { ...env, ...extra },
+  });
+  if (result.error) throw result.error;
+  return result.status === 0;
+}
+
+// The branch checked out in `checkout`, or undefined if its HEAD is detached.
+// Git shortens a branch name that a tag shares, so this strips the prefix.
+export function currentBranch(checkout) {
+  const result = git(checkout, ['symbolic-ref', '-q', 'HEAD'], false);
+  const ref = result.stdout.trim();
+  return result.status === 0 && ref.startsWith('refs/heads/')
+    ? ref.slice('refs/heads/'.length)
+    : undefined;
+}
+
+// Whether `checkout` has changes to tracked files that aren't committed.
+export function hasChanges(checkout) {
+  const args = ['status', '--porcelain', '--untracked-files=no'];
+  return git(checkout, args).stdout !== '';
+}
+
 // Starts Git without waiting for it, with `extra` added to its environment.
 export function startGit(cwd, args, { env: extra, ...options } = {}) {
   return spawn('git', ['-C', cwd, ...args], {
