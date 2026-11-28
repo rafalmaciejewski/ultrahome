@@ -359,3 +359,46 @@ test('add without a path adds the project where it runs, named after its reposit
   );
   command('validate');
 });
+
+test('any directory in the home is a space that add can link projects into', (t) => {
+  const { home, read, source, ultrahome, command } = fixture(t);
+  const api = source('api');
+  const web = source('web');
+  const team = path.join(home, 'team');
+  fs.mkdirSync(path.join(team, 'frontend'), { recursive: true });
+  command('validate', { dir: team });
+  ultrahome(['add', api], { dir: team });
+  ultrahome(['add', web], { dir: path.join(team, 'frontend') });
+  assert.deepEqual(JSON.parse(read()).spaces, {
+    team: { projects: ['api'], spaces: { frontend: { projects: ['web'] } } },
+  });
+  assert.equal(fs.readlinkSync(path.join(team, 'api')), '../api');
+  assert.equal(fs.readlinkSync(path.join(team, 'frontend/web')), '../../web');
+  command('validate', { dir: team });
+
+  // Hidden directories and Git checkouts outside the config aren't spaces.
+  const hidden = path.join(home, '.notes');
+  fs.mkdirSync(hidden);
+  const other = path.join(home, 'other');
+  fs.renameSync(source('other'), other);
+  fs.mkdirSync(path.join(other, 'docs'));
+  const before = read();
+  assert.match(
+    ultrahome(['add', api], { dir: hidden, failure: true }),
+    /\.notes can't be a space\. Space names use letters/,
+  );
+  assert.match(
+    command('validate', { dir: hidden, failure: true }),
+    /\.notes can't be a space/,
+  );
+  assert.match(
+    command('validate', { dir: path.join(other, 'docs'), failure: true }),
+    /other is a Git checkout, but not a project in \.ultrahome\.json/,
+  );
+  assert.match(
+    ultrahome(['add', api], { dir: path.join(other, 'docs'), failure: true }),
+    /other is a Git checkout and cannot be used as a space/,
+  );
+  assert.equal(read(), before);
+  assert(!fs.existsSync(path.join(other, 'docs/api')));
+});

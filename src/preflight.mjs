@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { LOCAL_SETTINGS } from './agents.mjs';
-import { Layout, ancestors } from './config.mjs';
+import { CONFIG, Layout, ancestors, checkSpaceName } from './config.mjs';
 import { pathInHome, stat } from './filesystem.mjs';
 import { git, matchingRemote, remotes } from './git.mjs';
 import { checkedIgnore, searchIgnore } from './ignore.mjs';
@@ -16,14 +16,28 @@ export function matchesLink(file, value) {
   return stat(file)?.isSymbolicLink() && fs.readlinkSync(file) === value;
 }
 
-// The part of the layout that validate checks from `scope`: from the home
+// Where a command that runs in `here`, a path from the home root, works: in
+// the project whose checkout holds it, or in a space. Every directory in the
+// home outside the checkouts is a space, even before the config declares it.
+export function locate(layout, here) {
+  if (here === '.') return { space: '.' };
+  const [first] = here.split(path.sep);
+  const project = layout.repos.has(first) ? first : renamedTo(layout, first);
+  if (project) return { project };
+  for (const dir of [...ancestors(here).reverse().slice(1), here]) {
+    if (stat(path.join(layout.root, dir, '.git')))
+      throw new Error(
+        `${dir} is a Git checkout, but not a project in ${CONFIG}`,
+      );
+  }
+  checkSpaceName(here);
+  return { space: here };
+}
+
+// The part of the layout that a command checks from `scope`: from the home
 // root, all of it, and from a space, its links and subspaces and the
 // checkouts its links point to.
 export function scopedLayout(layout, scope) {
-  if (scope !== '.' && !layout.spaces.has(scope))
-    throw new Error(
-      `${scope} is not a space. Run this from the home root or a space directory.`,
-    );
   const within = (entry) =>
     scope === '.' || entry === scope || entry.startsWith(scope + path.sep);
   const links = new Map([...layout.links].filter(([entry]) => within(entry)));
@@ -58,13 +72,13 @@ export function ignoredPaths(layout, state) {
   ]);
 }
 
-// Whether the obsolete `entry` is a checkout that the layout still uses
-// under a name that differs only in case, which a case-insensitive
-// filesystem resolves to the same directory.
-function renamedInCase(layout, entry) {
+// The project whose checkout is at `entry`, a path at the home root, under
+// a name that differs only in case, which a case-insensitive filesystem
+// resolves to the same directory. Undefined if there's none.
+function renamedTo(layout, entry) {
   const folded = entry.toLowerCase();
   const before = stat(path.join(layout.root, entry));
-  return [...layout.repos.keys()].some((other) => {
+  return [...layout.repos.keys()].find((other) => {
     if (other === entry || other.toLowerCase() !== folded) return false;
     const after = stat(path.join(layout.root, other));
     return (
@@ -82,7 +96,7 @@ export function keptCheckouts(layout, state, within) {
       !layout.repos.has(entry) &&
       within(entry) &&
       stat(path.join(layout.root, entry)) &&
-      !renamedInCase(layout, entry),
+      renamedTo(layout, entry) === undefined,
   );
 }
 

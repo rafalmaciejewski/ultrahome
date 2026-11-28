@@ -9,6 +9,7 @@ import {
   keptCheckouts,
   keptMessage,
   linkValue,
+  locate,
   matchesLink,
   scopedLayout,
 } from './preflight.mjs';
@@ -19,6 +20,11 @@ import { printable, report } from './report.mjs';
 
 export function validationIssues(root, scope = '.') {
   const { layout, state, conflicts, ignore, search } = inspectHome(root);
+  const { project } = locate(layout, scope);
+  if (project)
+    throw new Error(
+      `Run validate from the home root or a space directory, not from project ${project}.`,
+    );
   const { within, links, repos, spaces } = scopedLayout(layout, scope);
   const issues = [];
   for (const warning of oldNameWarnings(layout))

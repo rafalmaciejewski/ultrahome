@@ -101,6 +101,15 @@ function optional(object, key, fallback) {
   return Object.hasOwn(object, key) ? object[key] : fallback;
 }
 
+// Checks that the directory at `scope`, a path from the home root, can be a
+// space.
+export function checkSpaceName(scope) {
+  if (scope !== '.' && !scope.split(path.sep).every(isName))
+    throw new Error(
+      `${scope} can't be a space. Space names use letters, digits, dots, hyphens, and underscores, and don't start with a dot or hyphen`,
+    );
+}
+
 // Splits a project path such as team/api into its space and project ID. A
 // trailing slash, as shells add when completing a directory, is allowed.
 export function parseEntry(projectPath) {

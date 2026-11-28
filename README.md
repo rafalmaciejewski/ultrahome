@@ -78,26 +78,34 @@ npx ultrahome init team-home
 cd team-home
 ```
 
-Then add your projects, each with its Git URL and, optionally, a path in the
-home:
+Then add your projects. Each is cloned once, at the home root, and named
+after its repository, like a `git clone`:
 
 ```sh
 npx ultrahome add git@github.com:example/payments.git
-npx ultrahome add git@github.com:example/storefront.git checkout/storefront
-npx ultrahome add git@github.com:example/payments.git checkout/payments
+npx ultrahome add git@github.com:example/shipping.git
 ```
 
-Without a path, the project is named after its repository, like a
-`git clone`, and goes where you run `add`.
+Any directory in the home is a space. Create one, and add projects from
+inside it to link them there:
 
-Each project is cloned once, at the home root. A path with a space, such as
-`checkout/storefront`, also links the project into that space, creating the
-space if needed. Adding a repository the home already has only adds the link.
+```sh
+mkdir checkout && cd checkout
+npx ultrahome add git@github.com:example/storefront.git
+npx ultrahome add git@github.com:example/payments.git
+```
+
+This clones `storefront` at the home root and links it into `checkout`.
+Adding a repository the home already has, such as `payments`, only adds the
+link. `add` also takes a path from where you run it, such as
+`npx ultrahome add <url> checkout/storefront` from the home root.
 
 Give each space an `AGENTS.md` that tells agents what the space is for and how
 its projects fit together.
 
-To take a link out of a space, or a project out of the home:
+To take a link out of a space, or a project out of the home, run `remove`
+with its path. Like `add`, it takes paths from where you run it, so from the
+home root:
 
 ```sh
 npx ultrahome remove checkout/storefront
