@@ -3,8 +3,8 @@ import {
   ancestors,
   checkRemote,
   cloneRemote,
+  configEditor,
   isLocalPath,
-  jsonEditor,
   Layout,
   parseEntry,
   sameRemote,
@@ -25,7 +25,7 @@ function configRemote(root, cwd, source) {
 }
 
 export function add(root, source, projectPath, cwd = root) {
-  const { group, project, entry } = parseEntry(projectPath);
+  const { space, project, entry } = parseEntry(projectPath);
   checkRemote(project, source);
   const remote = configRemote(root, cwd, source);
   checkRemote(project, remote);
@@ -33,12 +33,12 @@ export function add(root, source, projectPath, cwd = root) {
 
   return withLock(root, () => {
     const current = new Layout(root);
-    const inside = [group, ...ancestors(group)].find((scope) =>
+    const inside = [space, ...ancestors(space)].find((scope) =>
       current.entries.has(scope),
     );
     if (inside)
       throw new Error(
-        `${inside} is a project, not a group. Add projects from the home root or a group directory.`,
+        `${inside} is a project, not a space. Add projects from the home root or a space directory.`,
       );
     const sameSource = (id) => {
       const spec = current.repos.get(id);
@@ -51,7 +51,7 @@ export function add(root, source, projectPath, cwd = root) {
       );
     }
 
-    // Projects are cloned at the home root, and groups link to them under
+    // Projects are cloned at the home root, and spaces link to them under
     // their IDs. A repository the home already has is linked instead of
     // cloned again.
     const existing = [...current.repos.keys()].find(sameSource);
@@ -63,10 +63,10 @@ export function add(root, source, projectPath, cwd = root) {
       throw new Error(
         `The home already has a project ${project} from another source. Choose a different name.`,
       );
-    const { keys, node } = current.declaration(group);
-    const editor = jsonEditor(current.source);
+    const { keys, node } = current.declaration(space);
+    const editor = configEditor(current.source);
     if (existing === undefined) editor.set(['projects', project], { remote });
-    if (group !== '.') {
+    if (space !== '.') {
       const links = [...keys, 'projects'];
       if (node?.projects === undefined) editor.set(links, [project]);
       else editor.append(links, project);

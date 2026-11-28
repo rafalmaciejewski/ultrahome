@@ -71,7 +71,7 @@ test('a checkout of another repository blocks only its own path', (t) => {
   const moved = source('moved');
   config({
     projects: { payments: { remote: payments } },
-    groups: { checkout: { projects: ['payments'] } },
+    spaces: { checkout: { projects: ['payments'] } },
   });
   command('setup');
   // The project moves, and a teammate's checkout still has the old URL.
@@ -80,7 +80,7 @@ test('a checkout of another repository blocks only its own path', (t) => {
       payments: { remote: moved },
       shipping: { remote: source('shipping') },
     },
-    groups: {
+    spaces: {
       checkout: { projects: ['payments'] },
       fulfillment: { projects: ['shipping'] },
     },

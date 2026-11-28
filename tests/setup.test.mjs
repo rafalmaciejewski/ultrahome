@@ -4,16 +4,16 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { cli, fixture, run } from './helpers.mjs';
 
-test('nested groups bootstrap from a fresh clone', (t) => {
+test('nested spaces bootstrap from a fresh clone', (t) => {
   const { home, base, git, commit, source, config, command } = fixture(t);
   const a = source('source-a');
   const b = source('source-b');
   const c = source('source-c');
   config({
     projects: { a: { remote: a }, b: { remote: b }, c: { remote: c } },
-    groups: {
+    spaces: {
       commerce: {
-        groups: {
+        spaces: {
           checkout: { projects: ['a', 'b'] },
           fulfillment: { projects: ['c', 'b'] },
         },
@@ -52,7 +52,7 @@ test('nested groups bootstrap from a fresh clone', (t) => {
   assert.equal(git(joined, 'status', '--short'), '');
 });
 
-test('setup runs only from the home root, and validate checks one group from its directory', (t) => {
+test('setup runs only from the home root, and validate checks one space from its directory', (t) => {
   const { home, source, config, command } = fixture(t);
   config({
     projects: {
@@ -60,7 +60,7 @@ test('setup runs only from the home root, and validate checks one group from its
       b: { remote: source('source-b') },
       c: { remote: source('source-c') },
     },
-    groups: {
+    spaces: {
       team: { projects: ['a', 'c'] },
       other: { projects: ['b'] },
     },
@@ -79,7 +79,7 @@ test('setup runs only from the home root, and validate checks one group from its
     assert(!fs.existsSync(path.join(home, id)));
 
   command('setup');
-  // From a checkout, or through a group's link to one, it's refused too.
+  // From a checkout, or through a space's link to one, it's refused too.
   for (const dir of [path.join(home, 'a'), path.join(team, 'a')]) {
     assert.match(
       command('setup', { dir, failure: true }),
@@ -92,7 +92,7 @@ test('setup runs only from the home root, and validate checks one group from its
   assert.match(command('validate', { failure: true }), /Missing checkout b/);
   assert.match(
     command('validate', { dir: path.join(home, 'notes'), failure: true }),
-    /notes is not a group/,
+    /notes is not a space/,
   );
 });
 
@@ -102,7 +102,7 @@ test('setup connects available projects and recovers after a failed clone', (t) 
   const b = path.join(base, 'source-b');
   config({
     projects: { a: { remote: a }, b: { remote: b } },
-    groups: { checkout: { projects: ['a', 'b'] } },
+    spaces: { checkout: { projects: ['a', 'b'] } },
   });
   command('setup', { failure: true });
   assert(fs.lstatSync(path.join(home, 'checkout/a')).isSymbolicLink());
@@ -121,21 +121,21 @@ test('setup runs the same effective ignore checks as read-only validation', (t) 
   const { home, config, source, command } = fixture(t);
   config({
     projects: { api: { remote: source('remote') } },
-    groups: { team: { projects: ['api'] } },
+    spaces: { team: { projects: ['api'] } },
   });
   command('setup');
   const rootIgnore = path.join(home, '.gitignore');
   const original = fs.readFileSync(rootIgnore, 'utf8');
   fs.appendFileSync(rootIgnore, '!/api\n');
-  const groupIgnore = path.join(home, 'team/.gitignore');
-  fs.writeFileSync(groupIgnore, '!/api\n');
+  const spaceIgnore = path.join(home, 'team/.gitignore');
+  fs.writeFileSync(spaceIgnore, '!/api\n');
   for (const action of ['setup', 'validate']) {
     const message = command(action, { failure: true });
     assert.match(message, /Git does not ignore api\./);
     assert.match(message, /Git does not ignore team\/api\./);
     assert.doesNotMatch(message, /complete/);
   }
-  fs.unlinkSync(groupIgnore);
+  fs.unlinkSync(spaceIgnore);
   fs.writeFileSync(rootIgnore, original.replace('/api\n', ''));
   assert.match(
     command('validate', { failure: true }),
@@ -145,35 +145,35 @@ test('setup runs the same effective ignore checks as read-only validation', (t) 
   assert.equal(fs.readFileSync(rootIgnore, 'utf8'), original);
 });
 
-test('validate reports a missing empty group', (t) => {
+test('validate reports a missing empty space', (t) => {
   const { config, command } = fixture(t);
-  config({ groups: { team: {} } });
-  assert.match(command('validate', { failure: true }), /Missing group team/);
+  config({ spaces: { team: {} } });
+  assert.match(command('validate', { failure: true }), /Missing space team/);
   command('setup');
   command('validate');
 });
 
-test("a group's path can't hold a Git checkout or a file", (t) => {
+test("a space's path can't hold a Git checkout or a file", (t) => {
   const { config, command, home, source } = fixture(t);
   fs.renameSync(source('other'), path.join(home, 'team'));
-  config({ groups: { team: { groups: { child: {} } } } });
+  config({ spaces: { team: { spaces: { child: {} } } } });
   assert.match(command('setup', { failure: true }), /team is a Git checkout/);
   assert(!fs.existsSync(path.join(home, 'team/child')));
-  fs.writeFileSync(path.join(home, 'notes'), 'not a group\n');
-  config({ groups: { notes: {} } });
+  fs.writeFileSync(path.join(home, 'notes'), 'not a space\n');
+  config({ spaces: { notes: {} } });
   assert.match(
     command('setup', { failure: true }),
     /notes must be a directory/,
   );
 });
 
-test('groups must stay inside the home on first setup', (t) => {
+test('spaces must stay inside the home on first setup', (t) => {
   const { config, command, base, home, source } = fixture(t);
   const elsewhere = fs.mkdtempSync(path.join(base, 'outside-'));
   fs.symlinkSync(elsewhere, path.join(home, 'team'));
   config({
     projects: { a: { remote: source('remote') } },
-    groups: { team: { projects: ['a'] } },
+    spaces: { team: { projects: ['a'] } },
   });
   assert.match(command('setup', { failure: true }), /symlink/);
   assert.deepEqual(fs.readdirSync(elsewhere), []);
@@ -184,7 +184,7 @@ test('a relative local remote works on setup and subsequent validation', (t) => 
   source('local-source');
   config({
     projects: { a: { remote: '../local-source' } },
-    groups: { team: { projects: ['a'] } },
+    spaces: { team: { projects: ['a'] } },
   });
   command('setup');
   command('validate');
@@ -263,7 +263,7 @@ test('setup refuses local state that points outside its managed paths', (t) => {
       { repos: { '../outside': { remote: 'x' } }, links: {} },
       /Invalid managed path/,
     ],
-    // Checkouts sit at the home root, and links in groups.
+    // Checkouts sit at the home root, and links in spaces.
     [
       { repos: { 'notes/a': { remote: 'x' } }, links: {} },
       /Invalid managed path or value in local state: notes\/a/,

@@ -26,11 +26,11 @@ test('init creates only the empty scaffold and preserves a configured home on re
   assert.deepEqual(JSON.parse(fs.readFileSync(file)), {
     version: 1,
     projects: {},
-    groups: {},
+    spaces: {},
   });
   config({
     projects: { a: { remote: '../unavailable' } },
-    groups: { team: {} },
+    spaces: { team: {} },
   });
   const original = fs.readFileSync(file, 'utf8');
   fs.writeFileSync(path.join(home, 'AGENTS.md'), 'User guidance');

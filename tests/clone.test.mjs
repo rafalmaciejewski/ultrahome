@@ -18,7 +18,7 @@ test('setup clones more projects than it runs at once', (t) => {
     projects: Object.fromEntries(
       ids.map((id) => [id, { remote: source(`source-${id}`) }]),
     ),
-    groups: { team: { projects: ids } },
+    spaces: { team: { projects: ids } },
   });
   const output = command('setup');
   for (const id of ids) {

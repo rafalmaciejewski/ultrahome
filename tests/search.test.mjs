@@ -13,7 +13,7 @@ const managed = (lines) =>
     '# END ULTRAHOME MANAGED PATHS',
   ].join('\n');
 
-// Two root projects and a group that links both.
+// Two root projects and a space that links both.
 function workspace(t) {
   const context = fixture(t);
   const { config, source } = context;
@@ -22,7 +22,7 @@ function workspace(t) {
       a: { remote: source('source-a', { 'code.txt': 'needle\n' }) },
       b: { remote: source('source-b', { 'code.txt': 'needle\n' }) },
     },
-    groups: { team: { projects: ['a', 'b'] } },
+    spaces: { team: { projects: ['a', 'b'] } },
   });
   return context;
 }
@@ -59,7 +59,7 @@ test('setup lists checkouts and links as exceptions in .ignore', (t) => {
 // are built on it.
 const ripgrep = spawnSync('rg', ['--version']).error === undefined;
 
-test('ripgrep finds project files from the home root and in groups', (t) => {
+test('ripgrep finds project files from the home root and in spaces', (t) => {
   if (!ripgrep) {
     // CI installs ripgrep, so the check can't silently go missing there.
     assert(!process.env.CI, 'Install ripgrep to run this test');
@@ -83,7 +83,7 @@ test('ripgrep finds project files from the home root and in groups', (t) => {
     path.join('a', 'code.txt'),
     path.join('b', 'code.txt'),
   ]);
-  // A group's links need --follow, or the project's path.
+  // A space's links need --follow, or the project's path.
   run(path.join(home, 'team'), 'rg', ['-l', 'needle', '.'], true);
   assert.equal(
     run(path.join(home, 'team'), 'rg', ['-l', 'needle', 'a']),

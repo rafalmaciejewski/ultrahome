@@ -26,7 +26,7 @@ Ultrahome limits what a home commit can do:
   Git fetches every branch together, so one branch on the remote that tracks
   a checkout's path stops `git fetch` and `git pull` for everyone, even on
   other branches. This can happen when a pull request turns a project into a
-  group, for example. The message names the branch and the command that pulls
+  space, for example. The message names the branch and the command that pulls
   only your current branch, such as `git pull origin main`. Remove the path
   from that branch, or delete the branch, to fetch normally again.
 

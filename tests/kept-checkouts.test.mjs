@@ -10,7 +10,7 @@ test('setup keeps a checkout the config drops until the user deletes it', (t) =>
   const { home, git, read, source, config, command } = fixture(t);
   config({
     projects: { a: { remote: source('remote') } },
-    groups: { team: { projects: ['a'] } },
+    spaces: { team: { projects: ['a'] } },
   });
   command('setup');
   const checkout = path.join(home, 'a');

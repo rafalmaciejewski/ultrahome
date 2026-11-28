@@ -6,37 +6,37 @@ import { atomic, pathInHome, stat } from './filesystem.mjs';
 
 // Claude Code reads .claude/settings.json from the directory it starts in,
 // and edits files only inside its working directories. Its file tools and
-// its sandbox both check the real path, so a session started in a group
-// can't edit the checkouts that the group's links point to. Each group's
+// its sandbox both check the real path, so a session started in a space
+// can't edit the checkouts that the space's links point to. Each space's
 // settings list those checkouts as additional working directories, relative
-// to the group, so they're the same for every teammate. Ultrahome doesn't
+// to the space, so they're the same for every teammate. Ultrahome doesn't
 // ignore them: the home can commit them, or ignore them and leave them to
 // each teammate's setup.
 const SETTINGS = path.join('.claude', 'settings.json');
 const KEYS = ['permissions', 'additionalDirectories'];
 
-// The Claude Code settings file of each group in `groups`.
-function settingsFiles(groups) {
-  return [...groups]
-    .filter((group) => group !== '.')
-    .map((group) => path.join(group, SETTINGS));
+// The Claude Code settings file of each space in `spaces`.
+function settingsFiles(spaces) {
+  return [...spaces]
+    .filter((space) => space !== '.')
+    .map((space) => path.join(space, SETTINGS));
 }
 
-// The checkouts that links in `group` or its subgroups point to.
-function linkedCheckouts(layout, group) {
+// The checkouts that links in `space` or its subspaces point to.
+function linkedCheckouts(layout, space) {
   const targets = [...layout.links]
-    .filter(([entry]) => entry.startsWith(group + path.sep))
+    .filter(([entry]) => entry.startsWith(space + path.sep))
     .map(([, target]) => target);
   return [...new Set(targets)].sort();
 }
 
-// Whether the additional directory `value`, from the settings of `group`,
+// Whether the additional directory `value`, from the settings of `space`,
 // gives access to the checkout `target`: it names the checkout or a
 // directory above it, such as the home.
-function covers(root, group, value, target) {
+function covers(root, space, value, target) {
   if (typeof value !== 'string') return false;
   const inside = path.relative(
-    path.resolve(root, group, value),
+    path.resolve(root, space, value),
     path.join(root, target),
   );
   return !path.isAbsolute(inside) && inside.split(path.sep)[0] !== '..';
@@ -63,20 +63,20 @@ function read(root, file) {
   return { text, settings, directories };
 }
 
-// The settings file of `group`, and whether it's stale. `text` is what it
+// The settings file of `space`, and whether it's stale. `text` is what it
 // should hold, or undefined if it should be deleted.
-function plan(layout, state, group) {
+function plan(layout, state, space) {
   const { root } = layout;
-  const file = pathInHome(root, path.join(group, SETTINGS));
+  const file = pathInHome(root, path.join(space, SETTINGS));
   const { text, settings, directories = [] } = read(root, file);
   // Entries for checkouts in the home are Ultrahome's. Others are the user's.
-  // It keeps one entry for each checkout the group links to.
+  // It keeps one entry for each checkout the space links to.
   const managed = new Set([...layout.repos.keys(), ...state.repos.keys()]);
-  const needed = linkedCheckouts(layout, group);
+  const needed = linkedCheckouts(layout, space);
   const seen = new Set();
   const kept = directories.filter((value) => {
     if (typeof value !== 'string') return true;
-    const target = path.relative(root, path.resolve(root, group, value));
+    const target = path.relative(root, path.resolve(root, space, value));
     if (!managed.has(target)) return true;
     if (!needed.includes(target) || seen.has(target)) return false;
     seen.add(target);
@@ -86,9 +86,9 @@ function plan(layout, state, group) {
   // cover a checkout.
   const added = needed
     .filter(
-      (target) => !kept.some((value) => covers(root, group, value, target)),
+      (target) => !kept.some((value) => covers(root, space, value, target)),
     )
-    .map((target) => path.relative(group, target).split(path.sep).join('/'));
+    .map((target) => path.relative(space, target).split(path.sep).join('/'));
   const next = [...kept, ...added];
   if (
     next.length === directories.length &&
@@ -107,14 +107,14 @@ function plan(layout, state, group) {
   return { file, stale: true, text: editor.toString() };
 }
 
-// Brings the Claude Code settings of each group in `groups` in line with
+// Brings the Claude Code settings of each space in `spaces` in line with
 // its links.
-export function syncAgentSettings(layout, state, groups) {
-  for (const group of new Set(groups)) {
-    if (group === '.') continue;
-    const { file, stale, text } = plan(layout, state, group);
+export function syncAgentSettings(layout, state, spaces) {
+  for (const space of new Set(spaces)) {
+    if (space === '.') continue;
+    const { file, stale, text } = plan(layout, state, space);
     if (!stale) continue;
-    const label = path.join(group, SETTINGS);
+    const label = path.join(space, SETTINGS);
     if (text === undefined) {
       fs.unlinkSync(file);
       try {
@@ -122,12 +122,12 @@ export function syncAgentSettings(layout, state, groups) {
       } catch (error) {
         if (error.code !== 'ENOTEMPTY' && error.code !== 'EEXIST') throw error;
       }
-      console.log(`Removed ${label}, since ${group} links no projects`);
+      console.log(`Removed ${label}, since ${space} links no projects`);
     } else {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       atomic(file, text);
       console.log(
-        `Updated ${label} so Claude Code can edit the group's projects`,
+        `Updated ${label} so Claude Code can edit the space's projects`,
       );
     }
   }
@@ -138,7 +138,7 @@ export function syncAgentSettings(layout, state, groups) {
 // commands without hooks, so the fetch guard never sees that fetch, and the
 // next pull checks out what it brought. A worktree based on the local HEAD
 // needs no fetch. Claude Code reads local settings at the repository's main
-// root, for sessions started in groups and in worktrees too. They're each
+// root, for sessions started in spaces and in worktrees too. They're each
 // teammate's own, so the home's .gitignore lists them and the fetch guard
 // protects them.
 export const LOCAL_SETTINGS = path.join('.claude', 'settings.local.json');
@@ -191,26 +191,26 @@ export function checkWorktreeBase(root) {
   return {};
 }
 
-// The groups whose settings can change when `entries` are added or removed.
-export function groupsOf(entries) {
+// The spaces whose settings can change when `entries` are added or removed.
+export function spacesOf(entries) {
   return entries.flatMap((entry) => ancestors(entry));
 }
 
-// Checks that each group's settings let Claude Code sessions there edit the
+// Checks that each space's settings let Claude Code sessions there edit the
 // checkouts it links to, whoever wrote the entries that do.
-export function agentSettingsIssues(layout, groups) {
+export function agentSettingsIssues(layout, spaces) {
   const { root } = layout;
   const issues = [];
-  for (const file of settingsFiles(groups)) {
-    const group = path.dirname(path.dirname(file));
+  for (const file of settingsFiles(spaces)) {
+    const space = path.dirname(path.dirname(file));
     const { directories = [] } = read(root, pathInHome(root, file));
-    const missing = linkedCheckouts(layout, group).filter(
+    const missing = linkedCheckouts(layout, space).filter(
       (target) =>
-        !directories.some((value) => covers(root, group, value, target)),
+        !directories.some((value) => covers(root, space, value, target)),
     );
     if (missing.length)
       issues.push(
-        `${file} doesn't give Claude Code access to ${missing.join(', ')} in permissions.additionalDirectories, so sessions in ${group} can't edit them. Run npx ultrahome setup.`,
+        `${file} doesn't give Claude Code access to ${missing.join(', ')} in permissions.additionalDirectories, so sessions in ${space} can't edit them. Run npx ultrahome setup.`,
       );
   }
   return issues;

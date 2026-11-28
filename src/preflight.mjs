@@ -17,12 +17,12 @@ export function matchesLink(file, value) {
 }
 
 // The part of the layout that validate checks from `scope`: from the home
-// root, all of it, and from a group, its links and subgroups and the
+// root, all of it, and from a space, its links and subspaces and the
 // checkouts its links point to.
 export function scopedLayout(layout, scope) {
-  if (scope !== '.' && !layout.groups.has(scope))
+  if (scope !== '.' && !layout.spaces.has(scope))
     throw new Error(
-      `${scope} is not a group. Run this from the home root or a group directory.`,
+      `${scope} is not a space. Run this from the home root or a space directory.`,
     );
   const within = (entry) =>
     scope === '.' || entry === scope || entry.startsWith(scope + path.sep);
@@ -31,23 +31,23 @@ export function scopedLayout(layout, scope) {
   const repos = new Map(
     [...layout.repos].filter(([entry]) => scope === '.' || targets.has(entry)),
   );
-  const groups = [...layout.groups].filter(within);
-  return { within, links, repos, groups };
+  const spaces = [...layout.spaces].filter(within);
+  return { within, links, repos, spaces };
 }
 
-// The groups that held links in `state` and that the layout no longer has,
+// The spaces that held links in `state` and that the layout no longer has,
 // deepest first. Preflight checks that these paths stay inside the home.
-export function droppedGroups(layout, state) {
+export function droppedSpaces(layout, state) {
   const links = [...state.links.keys()];
-  const depth = (group) => group.split(path.sep).length;
+  const depth = (space) => space.split(path.sep).length;
   return [...new Set(links.flatMap(ancestors))]
-    .filter((group) => group !== '.' && !layout.groups.has(group))
+    .filter((space) => space !== '.' && !layout.spaces.has(space))
     .sort((a, b) => depth(b) - depth(a));
 }
 
 // The paths the home's .gitignore lists: checkouts and links, including
 // dropped ones that are still there, and the home's local Claude Code
-// settings. Each group's settings are the home's to commit or ignore.
+// settings. Each space's settings are the home's to commit or ignore.
 export function ignoredPaths(layout, state) {
   return new Set([
     ...layout.entries,
@@ -107,13 +107,13 @@ function occupied(root, entry, remote, recorded) {
 
 function preflight(layout, state) {
   const { root } = layout;
-  for (const group of layout.groups) {
-    const info = stat(pathInHome(root, group));
+  for (const space of layout.spaces) {
+    const info = stat(pathInHome(root, space));
     if (info && !info.isDirectory())
-      throw new Error(`${group} must be a directory`);
-    if (group !== '.' && stat(path.join(root, group, '.git'))) {
+      throw new Error(`${space} must be a directory`);
+    if (space !== '.' && stat(path.join(root, space, '.git'))) {
       throw new Error(
-        `${group} is a Git checkout and cannot be used as a group`,
+        `${space} is a Git checkout and cannot be used as a space`,
       );
     }
   }

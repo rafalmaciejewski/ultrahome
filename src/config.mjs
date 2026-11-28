@@ -1,7 +1,12 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { applyEdits, modify } from 'jsonc-parser';
+import {
+  applyEdits,
+  findNodeAtLocation,
+  modify,
+  parseTree,
+} from 'jsonc-parser';
 import { stat } from './filesystem.mjs';
 
 // Names become file names in the home. They can't start with a dot, which
@@ -13,7 +18,7 @@ const NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
 export const META = '.ultrahome';
 // The home's config, at its root.
 export const CONFIG = '.ultrahome.json';
-// Files agents read in a group, which a project can't replace.
+// Files agents read in a space, which a project can't replace.
 const RESERVED = new Set(['agents.md', 'claude.md']);
 
 export function isName(value) {
@@ -96,15 +101,15 @@ function optional(object, key, fallback) {
   return Object.hasOwn(object, key) ? object[key] : fallback;
 }
 
-// Splits a project path such as team/api into its group and project ID. A
+// Splits a project path such as team/api into its space and project ID. A
 // trailing slash, as shells add when completing a directory, is allowed.
 export function parseEntry(projectPath) {
   const parts = projectPath.replace(/\/+$/, '').split('/');
   if (!parts.every(isName))
     throw new Error(`Invalid project path: ${projectPath}`);
   const project = parts.pop();
-  const group = path.join('.', ...parts);
-  return { group, project, entry: path.join(group, project) };
+  const space = path.join('.', ...parts);
+  return { space, project, entry: path.join(space, project) };
 }
 
 function name(value) {
@@ -217,6 +222,35 @@ export function ancestors(scope) {
   return parents;
 }
 
+// Keys that configs can still use under their old names, by old name.
+// Ultrahome reads both, and renames old keys whenever it edits the config.
+const RENAMED = { groups: 'spaces' };
+
+// Edits the config's text like jsonEditor, after renaming its old keys.
+export function configEditor(source) {
+  const edits = [];
+  const rename = (node, old) => {
+    const key = node && findNodeAtLocation(node, [old])?.parent.children[0];
+    if (key)
+      edits.push({
+        offset: key.offset,
+        length: key.length,
+        content: JSON.stringify(RENAMED[old]),
+      });
+  };
+  const renameSpaces = (node) => {
+    rename(node, 'groups');
+    const spaces =
+      findNodeAtLocation(node, ['spaces']) ??
+      findNodeAtLocation(node, ['groups']);
+    if (spaces?.type !== 'object') return;
+    for (const property of spaces.children) renameSpaces(property.children[1]);
+  };
+  const tree = parseTree(source);
+  if (tree?.type === 'object') renameSpaces(tree);
+  return jsonEditor(applyEdits(source, edits));
+}
+
 export class Layout {
   // `source` checks new config text before it's written. `file` and `source`
   // are the config's path and text, which add and remove edit.
@@ -229,11 +263,13 @@ export class Layout {
     }
     this.file = file;
     this.source = source;
-    this.groups = new Set(['.']);
+    this.spaces = new Set(['.']);
     this.repos = new Map();
     this.links = new Map();
     this.entries = new Set();
     this.folded = new Map();
+    // The old key names the config uses.
+    this.oldNames = new Set();
     // parseJson already names the file in its errors.
     this.config = parseJson(file, source);
     try {
@@ -241,22 +277,36 @@ export class Layout {
     } catch (error) {
       throw new Error(`${path.relative(root, file)}: ${error.message}`);
     }
-    for (const group of this.groups) {
-      if (this.entries.has(group))
-        throw new Error(`${group} is both a group and a project`);
+    for (const space of this.spaces) {
+      if (this.entries.has(space))
+        throw new Error(`${space} is both a space and a project`);
     }
   }
 
-  // The keys that lead to `group` in the config, and the group's object
-  // there, or undefined if the config doesn't declare it yet.
-  declaration(group) {
+  // The keys that lead to `space` in the config once its old keys are
+  // renamed, and the space's object there, or undefined if the config
+  // doesn't declare it yet.
+  declaration(space) {
     const keys = [];
     let node = this.config;
-    for (const name of group === '.' ? [] : group.split(path.sep)) {
-      keys.push('groups', name);
-      node = node?.groups?.[name];
+    for (const name of space === '.' ? [] : space.split(path.sep)) {
+      keys.push('spaces', name);
+      node = (node?.spaces ?? node?.groups)?.[name];
     }
     return { keys, node };
+  }
+
+  // The value of `key` in `object`, which the config can also give under
+  // its old name.
+  renamed(object, key, label, fallback) {
+    const [old] = Object.entries(RENAMED).find(([, name]) => name === key);
+    if (!Object.hasOwn(object, old)) return optional(object, key, fallback);
+    if (Object.hasOwn(object, key))
+      throw new Error(
+        `${label} has both ${key} and ${old}, its old name. Keep only ${key}`,
+      );
+    this.oldNames.add(old);
+    return object[old];
   }
 
   // Case-insensitive filesystems, such as macOS's default, treat Api and api
@@ -268,7 +318,7 @@ export class Layout {
     this.folded.set(file.toLowerCase(), file);
   }
 
-  // A project's checkout at the root, or a link to it in a group, named
+  // A project's checkout at the root, or a link to it in a space, named
   // after its ID either way.
   addEntry(scope, id) {
     const entry = path.join(scope, id);
@@ -278,14 +328,14 @@ export class Layout {
   }
 
   load(config) {
-    fields(config, ['version', 'projects', 'groups'], 'config');
+    fields(config, ['version', 'projects', 'spaces', 'groups'], 'config');
     if (config.version !== 1) throw new Error('Config version must be 1');
     for (const [key, spec] of entries(
       optional(config, 'projects', {}),
       'projects',
     ))
       this.register(key, spec);
-    this.addGroups('.', optional(config, 'groups', {}));
+    this.addSpaces('.', this.renamed(config, 'spaces', 'config', {}));
   }
 
   // Every project is cloned at the home root, at its ID.
@@ -310,29 +360,37 @@ export class Layout {
     this.addEntry('.', key);
   }
 
-  // A group links projects, listed by their IDs.
-  addGroups(parent, groups) {
-    for (const [key, spec] of entries(groups, 'groups')) {
-      const group = path.join(parent, name(key));
-      this.claim(group);
-      this.groups.add(group);
-      fields(spec, ['projects', 'groups'], `group ${group}`);
+  // A space links projects, listed by their IDs.
+  addSpaces(parent, spaces) {
+    for (const [key, spec] of entries(spaces, 'spaces')) {
+      const space = path.join(parent, name(key));
+      this.claim(space);
+      this.spaces.add(space);
+      fields(spec, ['projects', 'spaces', 'groups'], `space ${space}`);
       const projects = optional(spec, 'projects', []);
       if (
         !Array.isArray(projects) ||
         projects.length !== new Set(projects).size
       )
         throw new Error(
-          `group ${group} projects must be a list of unique project IDs`,
+          `space ${space} projects must be a list of unique project IDs`,
         );
       for (const id of projects) {
         if (!this.repos.has(name(id)))
           throw new Error(
-            `${path.join(group, id)} refers to unknown project ${JSON.stringify(id)}`,
+            `${path.join(space, id)} refers to unknown project ${JSON.stringify(id)}`,
           );
-        this.addEntry(group, id);
+        this.addEntry(space, id);
       }
-      this.addGroups(group, optional(spec, 'groups', {}));
+      this.addSpaces(space, this.renamed(spec, 'spaces', `space ${space}`, {}));
     }
   }
+}
+
+// Warnings for the old key names that the config uses.
+export function oldNameWarnings(layout) {
+  return [...layout.oldNames].map(
+    (old) =>
+      `${CONFIG} uses ${old}, the old name of ${RENAMED[old]}. Ultrahome still reads it, and renames it the next time it edits the config.`,
+  );
 }

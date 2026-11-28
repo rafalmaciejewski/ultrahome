@@ -41,7 +41,7 @@ const { version } = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 );
 const program = new Command('ultrahome')
-  .description('Organize Git projects and groups in a shared home repository.')
+  .description('Organize Git projects and spaces in a shared home repository.')
   .version(version, '-v, --version')
   .helpCommand('help [command]', 'Show help for the CLI or a command')
   .showHelpAfterError();
@@ -57,7 +57,7 @@ program
 program
   .command('add')
   .description(
-    'Add a project: clone it once at the home root, and link it at <path> when that is in a group',
+    'Add a project: clone it once at the home root, and link it at <path> when that is in a space',
   )
   .argument(
     '<source>',
@@ -65,7 +65,7 @@ program
   )
   .argument(
     '<path>',
-    'Where the project goes, relative to the current directory: an ID (e.g. api) or a group path (e.g. team/api)',
+    'Where the project goes, relative to the current directory: an ID (e.g. api) or a space path (e.g. team/api)',
   )
   .action(async (source, projectPath) => {
     const home = findHome();
@@ -81,7 +81,7 @@ program
   .command('remove')
   .alias('rm')
   .description(
-    'Remove a group link, or a project (its checkout stays until you delete it)',
+    'Remove a space link, or a project (its checkout stays until you delete it)',
   )
   .argument(
     '<path>',
@@ -99,7 +99,7 @@ program
   )
   .action(async () => {
     const { root, here } = findHome();
-    // Setup works on the whole home, so a run from a group or a project
+    // Setup works on the whole home, so a run from a space or a project
     // would change more than the directory it runs in.
     if (here !== '.')
       throw new Error(
@@ -111,7 +111,7 @@ program
 program
   .command('validate')
   .description(
-    'Check the current group (the whole home from its root) and its checkouts',
+    'Check the current space (the whole home from its root) and its checkouts',
   )
   .action(() => {
     const { root, here } = findHome();

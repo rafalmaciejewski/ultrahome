@@ -7,7 +7,7 @@ import { exists, fixture } from './helpers.mjs';
 test('setup links a CLAUDE.md to each AGENTS.md so Claude Code reads it', (t) => {
   const { home, base, git, commit, config, command } = fixture(t);
   config({
-    groups: {
+    spaces: {
       team: {},
       imported: {},
       custom: {},

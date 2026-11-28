@@ -28,7 +28,7 @@ test('setup rejects duplicate JSON keys before cloning', (t) => {
   assert(!fs.existsSync(path.join(home, 'a')));
 });
 
-test('configs only register projects at the root and link them in groups', () => {
+test('configs only register projects at the root and link them in spaces', () => {
   const check = (values, failure) => {
     const error = layoutError(values);
     assert.equal(Boolean(error), failure, error);
@@ -36,7 +36,7 @@ test('configs only register projects at the root and link them in groups', () =>
   };
   const api = { remote: 'git@example.test:org/api.git' };
 
-  check({ projects: { api }, groups: { team: { projects: ['api'] } } }, false);
+  check({ projects: { api }, spaces: { team: { projects: ['api'] } } }, false);
   assert.match(
     check({ projects: { api: api.remote } }, true),
     /project api must be an object/,
@@ -45,23 +45,23 @@ test('configs only register projects at the root and link them in groups', () =>
     check({ projects: { api: { ...api, branch: 'main' } } }, true),
     /project api: unexpected field "branch"/,
   );
-  // A group lists the IDs of projects that the config's projects register.
+  // A space lists the IDs of projects that the config's projects register.
   assert.match(
-    check({ projects: { api }, groups: { team: { projects: 'api' } } }, true),
-    /group team projects must be a list of unique project IDs/,
+    check({ projects: { api }, spaces: { team: { projects: 'api' } } }, true),
+    /space team projects must be a list of unique project IDs/,
   );
   assert.match(
-    check({ projects: { api }, groups: { team: { project: ['api'] } } }, true),
-    /group team: unexpected field "project"/,
+    check({ projects: { api }, spaces: { team: { project: ['api'] } } }, true),
+    /space team: unexpected field "project"/,
   );
   assert.match(
-    check({ groups: { team: { projects: ['web'] } } }, true),
+    check({ spaces: { team: { projects: ['web'] } } }, true),
     /unknown project "web"/,
   );
-  assert.match(check({ group: {} }, true), /unexpected field "group"/);
+  assert.match(check({ space: {} }, true), /unexpected field "space"/);
   assert.match(
-    check({ projects: { api }, groups: { api: {} } }, true),
-    /both a group and a project/,
+    check({ projects: { api }, spaces: { api: {} } }, true),
+    /both a space and a project/,
   );
 });
 
@@ -130,28 +130,28 @@ test('configs reject invalid names, duplicate IDs, and malformed fields', () => 
     [{ projects: { '.api': api } }, /Invalid name ".api"/],
     [{ projects: { '-api': api } }, /Invalid name "-api"/],
     [{ projects: { '..': api } }, /Invalid name ".."/],
-    [{ groups: { 'my team': {} } }, /Invalid name "my team"/],
-    [{ groups: { 'a/b': {} } }, /Invalid name "a\/b"/],
+    [{ spaces: { 'my team': {} } }, /Invalid name "my team"/],
+    [{ spaces: { 'a/b': {} } }, /Invalid name "a\/b"/],
     [{ projects: { 'AGENTS.md': api } }, /"AGENTS.md". Ultrahome and agents/],
     [{ projects: { 'claude.md': api } }, /"claude.md". Ultrahome and agents/],
     [
-      { projects: { api }, groups: { team: { projects: ['.api'] } } },
+      { projects: { api }, spaces: { team: { projects: ['.api'] } } },
       /Invalid name ".api"/,
     ],
     [{ projects: { api, API: api } }, /api and API differ only in letter case/],
     [
-      { projects: { Team: api }, groups: { team: {} } },
+      { projects: { Team: api }, spaces: { team: {} } },
       /Team and team differ only in letter case/,
     ],
     [
       {
         projects: { api },
-        groups: { team: { projects: ['api'], groups: { API: {} } } },
+        spaces: { team: { projects: ['api'], spaces: { API: {} } } },
       },
       /team\/api and team\/API differ only in letter case/,
     ],
     [
-      { projects: { api }, groups: { team: { projects: ['api', 'api'] } } },
+      { projects: { api }, spaces: { team: { projects: ['api', 'api'] } } },
       /list of unique project IDs/,
     ],
     [{ projects: [] }, /projects must be an object/],
@@ -182,19 +182,19 @@ test('names can use capitals and dots, as repository names do', (t) => {
       'Next.js': { remote: source('next.js') },
       'site.v2': { remote: source('site.v2') },
     },
-    groups: {
+    spaces: {
       'Web.App': { projects: ['Next.js'] },
       v1_2: { projects: ['site.v2'] },
     },
   });
   command('setup');
   command('validate');
-  for (const [group, id] of [
+  for (const [space, id] of [
     ['Web.App', 'Next.js'],
     ['v1_2', 'site.v2'],
   ])
     assert.equal(
-      fs.readFileSync(path.join(home, group, id, 'README.md'), 'utf8'),
+      fs.readFileSync(path.join(home, space, id, 'README.md'), 'utf8'),
       `# ${id.toLowerCase()}\n`,
     );
   // Git ignores each path exactly, with dots taken literally.
@@ -206,4 +206,58 @@ test('names can use capitals and dots, as repository names do', (t) => {
   );
   ultrahome(['remove', 'Web.App/Next.js']);
   command('validate');
+});
+
+test('configs can still use groups, the old name of spaces, until a command edits them', (t) => {
+  const { home, read, source, ultrahome, command } = fixture(t);
+  const a = source('remote');
+  const remote = JSON.stringify(a);
+  const legacy = `{
+  "version": 1,
+  "projects": { "a": { "remote": ${remote} } },
+  "groups": {
+    "team": { "projects": ["a"], "groups": { "sub": { "projects": ["a"] } } },
+    "other": { "projects": [] }
+  }
+}
+`;
+  const file = path.join(home, '.ultrahome.json');
+  fs.writeFileSync(file, legacy);
+  const warning =
+    /\.ultrahome\.json uses groups, the old name of spaces\. Ultrahome still reads it, and renames it the next time it edits the config\./;
+  assert.match(command('setup'), warning);
+  assert.equal(fs.readlinkSync(path.join(home, 'team/sub/a')), '../../a');
+  assert.match(command('validate'), warning);
+
+  // add renames every groups key and keeps the formatting.
+  ultrahome(['add', a, 'other/a']);
+  const renamed = legacy.replaceAll('"groups"', '"spaces"');
+  assert(read().startsWith(renamed.slice(0, renamed.indexOf('"other"'))));
+  assert.deepEqual(JSON.parse(read()).spaces.other, { projects: ['a'] });
+  assert.doesNotMatch(command('validate'), warning);
+
+  // So does remove.
+  fs.writeFileSync(file, legacy);
+  ultrahome(['remove', 'team/sub/a']);
+  assert.deepEqual(JSON.parse(read()).spaces, {
+    team: { projects: ['a'], spaces: { sub: { projects: [] } } },
+    other: { projects: [] },
+  });
+  assert.doesNotMatch(read(), /groups/);
+
+  for (const [values, message] of [
+    [
+      { spaces: {}, groups: {} },
+      /config has both spaces and groups, its old name\. Keep only spaces/,
+    ],
+    [
+      { spaces: { team: { spaces: {}, groups: {} } } },
+      /space team has both spaces and groups/,
+    ],
+    [
+      { groups: { team: { project: [] } } },
+      /space team: unexpected field "project"/,
+    ],
+  ])
+    assert.match(layoutError(values), message);
 });

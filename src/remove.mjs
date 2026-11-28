@@ -1,18 +1,18 @@
 import path from 'node:path';
-import { jsonEditor, Layout, parseEntry } from './config.mjs';
+import { configEditor, Layout, parseEntry } from './config.mjs';
 import { atomic, stat } from './filesystem.mjs';
 import { inspectHome, keptMessage } from './preflight.mjs';
 import { disconnectProject } from './setup.mjs';
 import { withLock } from './state.mjs';
 
 export function remove(root, projectPath) {
-  const { group, project, entry } = parseEntry(projectPath);
+  const { space, project, entry } = parseEntry(projectPath);
   return withLock(root, () => {
     const current = new Layout(root);
     if (!current.entries.has(entry)) {
       throw new Error(
-        current.groups.has(entry)
-          ? `${entry} is a group. To remove it, delete it from .ultrahome.json and run npx ultrahome setup.`
+        current.spaces.has(entry)
+          ? `${entry} is a space. To remove it, delete it from .ultrahome.json and run npx ultrahome setup.`
           : `${entry} is not a project in this home`,
       );
     }
@@ -21,14 +21,14 @@ export function remove(root, projectPath) {
       .map(([link]) => link);
     if (users.length) {
       throw new Error(
-        `Groups link to ${entry}: ${users.join(', ')}. Remove those links first.`,
+        `Spaces link to ${entry}: ${users.join(', ')}. Remove those links first.`,
       );
     }
 
-    const { keys, node } = current.declaration(group);
-    // The root keys its projects by ID, and a group lists the IDs it links.
-    const key = group === '.' ? project : node.projects.indexOf(project);
-    const editor = jsonEditor(current.source);
+    const { keys, node } = current.declaration(space);
+    // The root keys its projects by ID, and a space lists the IDs it links.
+    const key = space === '.' ? project : node.projects.indexOf(project);
+    const editor = configEditor(current.source);
     editor.remove([...keys, 'projects', key]);
     const updated = editor.toString();
     const home = inspectHome(root, updated);

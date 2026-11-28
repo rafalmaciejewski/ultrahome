@@ -5,11 +5,11 @@ import { test } from 'node:test';
 import { exists, fixture, run } from './helpers.mjs';
 
 const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
-const directories = (home, group) =>
-  read(path.join(home, group, '.claude/settings.json')).permissions
+const directories = (home, space) =>
+  read(path.join(home, space, '.claude/settings.json')).permissions
     .additionalDirectories;
 
-test('setup lets Claude Code sessions in a group edit the checkouts it links to', (t) => {
+test('setup lets Claude Code sessions in a space edit the checkouts it links to', (t) => {
   const { home, source, config, command } = fixture(t);
   config({
     projects: {
@@ -17,9 +17,9 @@ test('setup lets Claude Code sessions in a group edit the checkouts it links to'
       b: { remote: source('b') },
       c: { remote: source('c') },
     },
-    groups: {
+    spaces: {
       checkout: { projects: ['a', 'b'] },
-      commerce: { groups: { returns: { projects: ['a', 'c'] } } },
+      commerce: { spaces: { returns: { projects: ['a', 'c'] } } },
       empty: {},
     },
   });
@@ -27,21 +27,21 @@ test('setup lets Claude Code sessions in a group edit the checkouts it links to'
   assert.deepEqual(read(path.join(home, 'checkout/.claude/settings.json')), {
     permissions: { additionalDirectories: ['../a', '../b'] },
   });
-  // A session started in a parent group reaches its subgroups' links too.
+  // A session started in a parent space reaches its subspaces' links too.
   assert.deepEqual(directories(home, 'commerce'), ['../a', '../c']);
   assert.deepEqual(directories(home, 'commerce/returns'), [
     '../../a',
     '../../c',
   ]);
-  // A group without links needs no settings.
+  // A space without links needs no settings.
   assert(!exists(path.join(home, 'empty/.claude')));
   command('validate');
 });
 
-test("group settings keep the user's own content and entries", (t) => {
+test("space settings keep the user's own content and entries", (t) => {
   const { home, source, config, command } = fixture(t);
   const projects = { a: { remote: source('a') }, b: { remote: source('b') } };
-  config({ projects, groups: { team: { projects: ['a'] } } });
+  config({ projects, spaces: { team: { projects: ['a'] } } });
   const file = path.join(home, 'team/.claude/settings.json');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const allow = ['Bash(npm test)'];
@@ -60,7 +60,7 @@ test("group settings keep the user's own content and entries", (t) => {
   // An entry for the checkout counts even when spelled differently.
   assert.deepEqual(directories(home, 'team'), ['~/notes', '../a/']);
 
-  config({ projects, groups: { team: { projects: ['b'] } } });
+  config({ projects, spaces: { team: { projects: ['b'] } } });
   assert.match(
     command('validate', { failure: true }),
     /team\/\.claude\/settings\.json doesn't give Claude Code access to b in permissions\.additionalDirectories, so sessions in team can't edit them/,
@@ -72,7 +72,7 @@ test("group settings keep the user's own content and entries", (t) => {
   });
 
   // With no links left, only Ultrahome's entries go.
-  config({ projects, groups: { team: {} } });
+  config({ projects, spaces: { team: {} } });
   command('setup');
   assert.deepEqual(read(file), {
     model: 'opus',
@@ -81,10 +81,10 @@ test("group settings keep the user's own content and entries", (t) => {
   command('validate');
 });
 
-test('add and remove update group settings, and remove deletes its own file', (t) => {
+test('add and remove update space settings, and remove deletes its own file', (t) => {
   const { home, source, config, command, ultrahome } = fixture(t);
   const a = source('a');
-  config({ projects: { a: { remote: a } }, groups: { team: {} } });
+  config({ projects: { a: { remote: a } }, spaces: { team: {} } });
   command('setup');
   ultrahome(['add', a, 'team/a']);
   assert.deepEqual(directories(home, 'team'), ['../a']);
@@ -95,7 +95,7 @@ test('add and remove update group settings, and remove deletes its own file', (t
   );
   assert(!exists(path.join(home, 'team/.claude')));
   command('validate');
-  // Other Claude Code files in the group stay.
+  // Other Claude Code files in the space stay.
   ultrahome(['add', a, 'team/a']);
   const review = path.join(home, 'team/.claude/commands/review.md');
   fs.mkdirSync(path.dirname(review));
@@ -105,11 +105,11 @@ test('add and remove update group settings, and remove deletes its own file', (t
   assert(exists(review));
 });
 
-test('setup reports group settings it cannot read', (t) => {
+test('setup reports space settings it cannot read', (t) => {
   const { home, source, config, command } = fixture(t);
   config({
     projects: { a: { remote: source('a') } },
-    groups: { team: { projects: ['a'] } },
+    spaces: { team: { projects: ['a'] } },
   });
   const file = path.join(home, 'team/.claude/settings.json');
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -123,14 +123,14 @@ test('setup reports group settings it cannot read', (t) => {
   }
 });
 
-test('setup clears the settings and directories of groups the layout drops', (t) => {
+test('setup clears the settings and directories of spaces the layout drops', (t) => {
   const { home, source, config, command } = fixture(t);
   const projects = { a: { remote: source('a') } };
   config({
     projects,
-    groups: {
+    spaces: {
       team: { projects: ['a'] },
-      commerce: { groups: { returns: { projects: ['a'] } } },
+      commerce: { spaces: { returns: { projects: ['a'] } } },
     },
   });
   command('setup');
@@ -141,7 +141,7 @@ test('setup clears the settings and directories of groups the layout drops', (t)
 
   config({ projects });
   command('setup');
-  // A group with files of its own keeps its directory, but not the settings
+  // A space with files of its own keeps its directory, but not the settings
   // that still let sessions there edit its old projects.
   assert(!exists(path.join(home, 'team/.claude')));
   assert(exists(path.join(home, 'team/AGENTS.md')));
@@ -149,12 +149,12 @@ test('setup clears the settings and directories of groups the layout drops', (t)
   command('validate');
 });
 
-test('the home decides whether to commit group settings', (t) => {
+test('the home decides whether to commit space settings', (t) => {
   const { home, git, commit, source, config, ultrahome, command } = fixture(t);
   const b = source('b');
   config({
     projects: { a: { remote: source('a') }, b: { remote: b } },
-    groups: { team: { projects: ['a'] } },
+    spaces: { team: { projects: ['a'] } },
   });
   command('setup');
   const file = 'team/.claude/settings.json';
@@ -222,7 +222,7 @@ test('validate accepts any entry that covers the checkouts, and reports gaps', (
   const { home, source, config, command } = fixture(t);
   config({
     projects: { a: { remote: source('a') }, b: { remote: source('b') } },
-    groups: { commerce: { groups: { team: { projects: ['a', 'b'] } } } },
+    spaces: { commerce: { spaces: { team: { projects: ['a', 'b'] } } } },
   });
   // An entry for the whole home covers every checkout, so setup adds none.
   const file = path.join(home, 'commerce/team/.claude/settings.json');
