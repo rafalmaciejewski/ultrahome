@@ -24,13 +24,13 @@ To start from a layout you already have, write it to `.ultrahome.json` in the
 ## add
 
 ```sh
-npx ultrahome add <source> <path>
+npx ultrahome add <source> [path]
 ```
 
 Adds a project to `.ultrahome.json` and clones it. Every project is cloned
 once, at the home root, under its ID.
 
-`<path>` is where the project goes. Its last part is the name, and any parts
+`[path]` is where the project goes. Its last part is the name, and any parts
 before it are spaces:
 
 ```sh
@@ -45,11 +45,19 @@ it creates if needed.
 Paths are relative to where you run `add`. From `checkout/`, the same project
 is just `storefront`.
 
+Without a path, the project goes where you run `add`, named the way
+`git clone` names its directory: after the last part of the URL, without
+`.git`. So from `checkout/`, this links `storefront` into the space:
+
+```sh
+npx ultrahome add git@github.com:example/storefront.git
+```
+
 When the home already has the repository, `add` links the existing checkout
 instead of cloning it again, whatever URL form you give. A link is always
-named after its project, so give the project's ID as the name. It's an error
-to add a repository the home already has under another name, or another
-repository under a name the home already uses.
+named after its project, so without a path `add` uses the project's ID. It's
+an error to give a repository the home already has another name, or to add
+another repository under a name the home already uses.
 
 `<source>` is an HTTP(S) or SSH clone URL, or a local path. A local path is
 relative to where you run `add`, and the config stores it relative to the

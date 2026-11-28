@@ -166,6 +166,22 @@ export function isLocalPath(remote) {
   return path.isAbsolute(remote) || !/^[^/]+:/.test(remote);
 }
 
+// The directory name that git clone gives a clone of `source`: the last part
+// of its path, without `.git` or `/.git`. Like Git, it skips a URL's scheme
+// and user name, and takes a host alone, without its port, for a URL with no
+// path.
+export function repositoryName(source) {
+  let rest = source.replace(/^[^/]*:\/\//, '');
+  const host = rest.split('/', 1)[0];
+  rest = rest.slice(host.lastIndexOf('@') + 1).replace(/[\s/]+$/, '');
+  if (rest.length > 5) rest = rest.replace(/\/+\.git$/, '');
+  if (!rest.includes('/')) rest = rest.replace(/:\d*$/, '');
+  return rest
+    .split(/[/:]/)
+    .pop()
+    .replace(/\.git$/, '');
+}
+
 // Git records an absolute origin when cloning a local path, so relative paths
 // resolve from the home root.
 export function cloneRemote(root, remote) {

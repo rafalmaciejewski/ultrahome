@@ -37,7 +37,7 @@ description: Set up a new home repo with Ultrahome, or populate an empty one. Us
 5. Run `npx ultrahome setup` from the home root to connect projects and
    validate the home. Report the resulting layout and any projects the CLI
    couldn't connect.
-   To change the layout later, use `npx ultrahome add <source> <path>` and
+   To change the layout later, use `npx ultrahome add <source> [path]` and
    `npx ultrahome remove <path>`.
 
 Use this config shape:

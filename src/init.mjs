@@ -57,7 +57,7 @@ export function init(directory) {
     syncGuard(root, readState(root));
     syncWorktreeBase(root);
     console.log(
-      `Initialized a home at ${root}. Add projects with npx ultrahome add <source> <path>.`,
+      `Initialized a home at ${root}. Add projects with npx ultrahome add <source> [path].`,
     );
     return 0;
   });
