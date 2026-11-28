@@ -83,7 +83,7 @@ export function cloneOutput(update = () => {}) {
 }
 
 function cloneArgs(spec, checkout, ...options) {
-  const branch = spec.baseBranch ? ['--branch', spec.baseBranch] : [];
+  const branch = spec.defaultBranch ? ['--branch', spec.defaultBranch] : [];
   return [
     ...TRANSPORTS,
     'clone',

@@ -156,9 +156,18 @@ test('configs reject invalid names, duplicate IDs, and malformed fields', () => 
     ],
     [{ projects: [] }, /projects must be an object/],
     [{ projects: { api: { remote: ' ' } } }, /api requires a Git clone URL/],
-    [{ projects: { api: { ...api, baseBranch: '' } } }, /invalid baseBranch/],
-    [{ projects: { api: { ...api, baseBranch: '-x' } } }, /invalid baseBranch/],
-    [{ projects: { api: { ...api, baseBranch: 1 } } }, /invalid baseBranch/],
+    [
+      { projects: { api: { ...api, defaultBranch: '' } } },
+      /invalid defaultBranch/,
+    ],
+    [
+      { projects: { api: { ...api, defaultBranch: '-x' } } },
+      /invalid defaultBranch/,
+    ],
+    [
+      { projects: { api: { ...api, defaultBranch: 1 } } },
+      /invalid defaultBranch/,
+    ],
   ]) {
     assert.match(layoutError(values), message);
   }
@@ -260,4 +269,41 @@ test('configs can still use groups, the old name of spaces, until a command edit
     ],
   ])
     assert.match(layoutError(values), message);
+});
+
+test('configs can still use baseBranch, the old name of defaultBranch', (t) => {
+  const { home, git, read, source, ultrahome, command } = fixture(t);
+  const remote = source('remote');
+  git(remote, 'branch', 'develop');
+  const legacy = `{
+  "version": 1,
+  "projects": {
+    "a": { "remote": ${JSON.stringify(remote)}, "baseBranch": "develop" }
+  }
+}
+`;
+  fs.writeFileSync(path.join(home, '.ultrahome.json'), legacy);
+  const warning =
+    /\.ultrahome\.json uses baseBranch, the old name of defaultBranch\. Ultrahome still reads it/;
+  assert.match(command('setup'), warning);
+  assert.equal(
+    git(path.join(home, 'a'), 'branch', '--show-current'),
+    'develop',
+  );
+
+  ultrahome(['add', source('b')]);
+  assert.deepEqual(JSON.parse(read()).projects.a, {
+    remote,
+    defaultBranch: 'develop',
+  });
+  assert.doesNotMatch(read(), /baseBranch/);
+  assert.doesNotMatch(command('validate'), warning);
+  assert.match(
+    layoutError({
+      projects: {
+        a: { remote, defaultBranch: 'main', baseBranch: 'develop' },
+      },
+    }),
+    /project a has both defaultBranch and baseBranch, its old name\. Keep only defaultBranch/,
+  );
 });

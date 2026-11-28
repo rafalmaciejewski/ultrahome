@@ -230,7 +230,7 @@ test('setup ignores repository variables inherited from a Git hook', (t) => {
   assert.equal(git(other, 'status', '--porcelain'), '');
 });
 
-test('baseBranch picks the branch of the first clone', (t) => {
+test('defaultBranch picks the branch of the first clone', (t) => {
   const { home, git, commit, source, config, command } = fixture(t);
   const remote = source('remote');
   git(remote, 'switch', '-q', '-c', 'develop');
@@ -239,7 +239,7 @@ test('baseBranch picks the branch of the first clone', (t) => {
   git(remote, 'switch', '-q', '-');
   config({
     projects: {
-      feature: { remote, baseBranch: 'develop' },
+      feature: { remote, defaultBranch: 'develop' },
       default: { remote },
     },
   });
