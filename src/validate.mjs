@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { agentSettingsIssues, checkWorktreeBase } from './agents.mjs';
+import { oldNameWarnings } from './config.mjs';
 import { stat } from './filesystem.mjs';
 import {
   ignoredPaths,
@@ -18,8 +19,10 @@ import { printable, report } from './report.mjs';
 
 export function validationIssues(root, scope = '.') {
   const { layout, state, conflicts, ignore, search } = inspectHome(root);
-  const { within, links, repos, groups } = scopedLayout(layout, scope);
+  const { within, links, repos, spaces } = scopedLayout(layout, scope);
   const issues = [];
+  for (const warning of oldNameWarnings(layout))
+    console.warn(printable(warning));
   for (const [entry, conflict] of conflicts) {
     if (repos.has(entry) || links.has(entry)) issues.push(conflict);
   }
@@ -40,19 +43,19 @@ export function validationIssues(root, scope = '.') {
       'Managed search rules in .ignore are stale. Run npx ultrahome setup.',
     );
   }
-  const instructions = instructionIssues(root, ['.', ...groups]);
+  const instructions = instructionIssues(root, ['.', ...spaces]);
   for (const warning of instructions.warnings) console.warn(printable(warning));
   issues.push(...instructions.issues);
-  issues.push(...agentSettingsIssues(layout, groups));
+  issues.push(...agentSettingsIssues(layout, spaces));
   for (const entry of exposedPaths(root, ignoredPaths(layout, state))) {
     if (!within(entry) && !repos.has(entry)) continue;
     issues.push(
       `Git does not ignore ${entry}. Check the ignore rules that apply to this path.`,
     );
   }
-  for (const group of groups) {
-    if (!stat(path.join(root, group)))
-      issues.push(`Missing group ${group}. Run npx ultrahome setup.`);
+  for (const space of spaces) {
+    if (!stat(path.join(root, space)))
+      issues.push(`Missing space ${space}. Run npx ultrahome setup.`);
   }
   for (const entry of repos.keys()) {
     if (conflicts.has(entry)) continue;

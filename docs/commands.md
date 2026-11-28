@@ -3,8 +3,8 @@
 Run each command with `npx ultrahome <command>` inside the home. Commands find
 the home by looking up from the current directory for the first Git
 repository with a `.ultrahome.json` at its top. `setup` runs only from the
-home root. `validate` checks the whole home from the root, or one group from
-that group's directory.
+home root. `validate` checks the whole home from the root, or one space from
+that space's directory.
 
 ## init
 
@@ -31,7 +31,7 @@ Adds a project to `.ultrahome.json` and clones it. Every project is cloned
 once, at the home root, under its ID.
 
 `<path>` is where the project goes. Its last part is the name, and any parts
-before it are groups:
+before it are spaces:
 
 ```sh
 npx ultrahome add git@github.com:example/payments.git payments
@@ -39,7 +39,7 @@ npx ultrahome add git@github.com:example/storefront.git checkout/storefront
 ```
 
 The first command clones `payments` at the home root. The second clones
-`storefront` at the home root and links it into the `checkout` group, which
+`storefront` at the home root and links it into the `checkout` space, which
 it creates if needed.
 
 Paths are relative to where you run `add`. From `checkout/`, the same project
@@ -68,19 +68,19 @@ npx ultrahome rm <path>
 Takes `<path>` out of `.ultrahome.json`. Paths are relative to where you run
 it, like `add`.
 
-For a link in a group, `remove` deletes the link and keeps the checkout at the
-home root. When no other group links to it, it tells you how to remove that
+For a link in a space, `remove` deletes the link and keeps the checkout at the
+home root. When no other space links to it, it tells you how to remove that
 project too.
 
 For a project at the home root, `remove` takes it out of the config but keeps
 its checkout, because Ultrahome never deletes checkouts. The checkout stays
 ignored by the home until you delete it, and `remove`, `setup`, and `validate`
-tell you how. `remove` refuses a project that groups still link to, so remove
+tell you how. `remove` refuses a project that spaces still link to, so remove
 those links first.
 
-`remove` doesn't take out groups, and a group keeps its place in the config
-after you remove its last link. To remove a group, delete it from
-`.ultrahome.json` and run `setup`. That removes the group's links and
+`remove` doesn't take out spaces, and a space keeps its place in the config
+after you remove its last link. To remove a space, delete it from
+`.ultrahome.json` and run `setup`. That removes the space's links and
 Ultrahome's entries in its Claude Code settings. Then delete what's left of
 its directory, such as its `AGENTS.md` and `CLAUDE.md`, and commit the change.
 
@@ -92,11 +92,11 @@ npx ultrahome setup
 
 Brings the whole home in line with `.ultrahome.json`:
 
-- Clones missing projects and creates the group links.
+- Clones missing projects and creates the space links.
 - Removes the links that the config no longer has. Checkouts it no longer has
   stay where they are, ignored, until you delete them.
 - Updates the managed blocks in `.gitignore` and `.ignore`.
-- Adds a `CLAUDE.md` link beside each `AGENTS.md`, and writes each group's
+- Adds a `CLAUDE.md` link beside each `AGENTS.md`, and writes each space's
   `.claude/settings.json`. See [Working with agents](agents.md).
 - Installs the fetch guard, and sets the home's local
   `.claude/settings.local.json` so Claude Code creates worktrees without
@@ -104,9 +104,9 @@ Brings the whole home in line with `.ultrahome.json`:
 - Then validates the home.
 
 Run it from the home root after you clone a home, pull changes to its config,
-or edit the config by hand. It fails anywhere else, such as in a group or a
-project, because changes to one group also affect its parent groups and the
-checkouts that other groups share.
+or edit the config by hand. It fails anywhere else, such as in a space or a
+project, because changes to one space also affect its parent spaces and the
+checkouts that other spaces share.
 
 A checkout already at a project's path is used as is when any of its remotes
 points to the project's repository, over HTTPS or SSH. So a fork setup that
@@ -130,9 +130,9 @@ npx ultrahome validate
 Checks the home against its config without changing anything: missing or
 stale checkouts, links, ignore rules, agent files, and the fetch guard. Each
 issue says how to fix it, usually by running `setup`. It also checks that each
-group's Claude Code settings let sessions there edit the group's projects.
+space's Claude Code settings let sessions there edit the space's projects.
 
-From a group directory, it checks only that group, its subgroups, and the
+From a space directory, it checks only that space, its subspaces, and the
 checkouts they link to.
 
 ## help

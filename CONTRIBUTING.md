@@ -48,6 +48,6 @@ change footer in the final commit body.
 | Commit example                                                   | Release    |
 | ---------------------------------------------------------------- | ---------- |
 | `fix: preserve local changes during setup`                       | Patch      |
-| `feat: support nested groups`                                    | Minor      |
+| `feat: support nested spaces`                                    | Minor      |
 | A commit with a `BREAKING CHANGE: describe the migration` footer | Major      |
 | Only `docs:`, `test:`, or `chore:` commits                       | No release |

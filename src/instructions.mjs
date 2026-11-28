@@ -4,7 +4,7 @@ import { pathInHome, stat } from './filesystem.mjs';
 
 // Claude Code reads AGENTS.md only while no CLAUDE.md exists in the working
 // directory or above it, and some sessions read CLAUDE.md only. So one
-// CLAUDE.md anywhere up the tree would hide every group's AGENTS.md. A
+// CLAUDE.md anywhere up the tree would hide every space's AGENTS.md. A
 // CLAUDE.md beside each AGENTS.md that links to it loads it in every case.
 // A CLAUDE.md that imports it works too.
 const CLAUDE_FILES = ['CLAUDE.md', path.join('.claude', 'CLAUDE.md')];

@@ -1,7 +1,7 @@
 # Config reference
 
 Ultrahome reads your home's layout from `.ultrahome.json` at its root. It's
-the home's only config: it registers every project and declares every group.
+the home's only config: it registers every project and declares every space.
 
 You rarely need to write it by hand, because `ultrahome add` and
 `ultrahome remove` update it for you, keeping its formatting and key order.
@@ -20,7 +20,7 @@ This config creates the workspace shown in the [README](../README.md):
     "payments": { "remote": "git@github.com:example/payments.git" },
     "shipping": { "remote": "git@github.com:example/shipping.git" }
   },
-  "groups": {
+  "spaces": {
     "checkout": { "projects": ["storefront", "payments"] },
     "fulfillment": { "projects": ["payments", "shipping"] }
   }
@@ -48,7 +48,7 @@ team-home/
 | ---------- | -------- | ------------------------------------------------------ |
 | `version`  | Yes      | Always `1`.                                            |
 | `projects` | No       | Projects cloned at the home root, keyed by project ID. |
-| `groups`   | No       | Groups at the home root, keyed by group name.          |
+| `spaces`   | No       | Spaces at the home root, keyed by space name.          |
 
 **Project object**
 
@@ -57,19 +57,19 @@ team-home/
 | `remote`     | Yes      | Git clone URL: HTTP(S), SSH, or a local path relative to the home root.   |
 | `baseBranch` | No       | Branch to check out on the first clone. Defaults to the remote's default. |
 
-**Group**
+**Space**
 
 | Field      | Required | Description                                 |
 | ---------- | -------- | ------------------------------------------- |
-| `projects` | No       | IDs of the projects to link into the group. |
-| `groups`   | No       | Subgroups, in the same format.              |
+| `projects` | No       | IDs of the projects to link into the space. |
+| `spaces`   | No       | Subspaces, in the same format.              |
 
 Ultrahome rejects unknown fields and duplicate keys.
 
 ## Projects
 
 Each entry in the config's `projects` is a project object, which registers a
-Git repo under that ID and clones it at `<home>/<id>`. Groups link to that
+Git repo under that ID and clones it at `<home>/<id>`. Spaces link to that
 checkout instead of cloning it again, so each project has a single checkout.
 
 A checkout at a project's path counts as that project when any of its Git
@@ -91,30 +91,34 @@ Don't put credentials in clone URLs. Ultrahome rejects HTTP(S) URLs with a
 user name or password, and any URL with a password, so use SSH keys or a Git
 credential helper instead.
 
-## Groups
+## Spaces
 
-A group is a directory of links to projects in the config's `projects`.
-Groups never hold checkouts of their own. Their `projects` field lists the
+A space is a directory of links to projects in the config's `projects`.
+Spaces never hold checkouts of their own. Their `projects` field lists the
 IDs of the projects to link, and each link is named after its project:
 
 ```json
 "checkout": { "projects": ["storefront", "payments"] }
 ```
 
-Nest groups with `groups`, using the same format at every level. Any group
+Nest spaces with `spaces`, using the same format at every level. Any space
 can link any project.
 
-To remove a group, delete it here and run `ultrahome setup`. See
+To remove a space, delete it here and run `ultrahome setup`. See
 [remove](commands.md#remove).
+
+Spaces used to be called groups. A config can still use `groups` in place of
+`spaces`, at any level. Ultrahome reads it, `validate` and `setup` warn about
+it, and commands that edit the config, such as `add` and `remove`, rename it.
 
 ## Names
 
-Project IDs and group names use letters, digits, dots, hyphens, and
+Project IDs and space names use letters, digits, dots, hyphens, and
 underscores, and can't start with a dot or hyphen. So a project can keep
 its repository's name, such as `Next.js`. A name can't be `AGENTS.md` or
 `CLAUDE.md`.
 
-Projects and groups in the same directory need distinct names, and
+Projects and spaces in the same directory need distinct names, and
 names that differ only in letter case count as the same. Case-insensitive
 filesystems, such as macOS's default, treat `Api` and `api` as one path.
 
@@ -130,7 +134,7 @@ Commit `.ultrahome.json`, both ignore files, and the `AGENTS.md` files with the
 `CLAUDE.md` links that `setup` adds beside them. Anyone who clones the home
 then gets the same workspace by running `npx ultrahome setup`.
 
-`setup` also writes each group's `.claude/settings.json` for Claude Code. See
+`setup` also writes each space's `.claude/settings.json` for Claude Code. See
 [Working with agents](agents.md). Ultrahome doesn't ignore these, so you
 decide: commit them to share them, or list them in `.gitignore`, outside the
 managed block, so each teammate's `setup` writes their own.

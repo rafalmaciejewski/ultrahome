@@ -76,7 +76,7 @@ export function readState(root) {
   for (const section of ['repos', 'links']) {
     state[section] = new Map(entries(raw[section], section));
     for (const [key, value] of state[section]) {
-      // Checkouts sit at the home root, and links in groups.
+      // Checkouts sit at the home root, and links in spaces.
       const parts = key.split(path.sep);
       const placed =
         section === 'repos' ? parts.length === 1 : parts.length > 1;

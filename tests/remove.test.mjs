@@ -12,7 +12,7 @@ test('remove deletes a link, keeps its checkout and formatting, and updates igno
     `{
   "version": 1,
   "projects": { "a": { "remote": ${remote} } },
-  "groups": {
+  "spaces": {
     "team": { "projects": ["a"] },
     "other": { "projects": ["a"] }
   }
@@ -20,11 +20,11 @@ test('remove deletes a link, keeps its checkout and formatting, and updates igno
 `,
   );
   command('setup');
-  // Another group still links the checkout.
+  // Another space still links the checkout.
   assert.doesNotMatch(ultrahome(['remove', 'team/a']), /Kept/);
   const text = read();
   assert(text.includes('    "other": { "projects": ["a"] }\n'), text);
-  assert.deepEqual(JSON.parse(text).groups, {
+  assert.deepEqual(JSON.parse(text).spaces, {
     team: { projects: [] },
     other: { projects: ['a'] },
   });
@@ -35,7 +35,7 @@ test('remove deletes a link, keeps its checkout and formatting, and updates igno
   assert.doesNotMatch(read('', '.ignore'), /team\/a/);
   command('validate');
 
-  // From a group directory, with the trailing slash shells complete, and
+  // From a space directory, with the trailing slash shells complete, and
   // through the rm alias. The last link to a checkout says how to delete it.
   assert.match(
     ultrahome(['rm', 'a/'], { dir: path.join(home, 'other') }),
@@ -74,17 +74,17 @@ test('remove refuses what other entries depend on and leaves the config untouche
       a: { remote: source('remote') },
       b: { remote: source('source-b') },
     },
-    groups: {
+    spaces: {
       other: { projects: ['a'] },
-      team: { groups: { sub: { projects: ['a', 'b'] } } },
+      team: { spaces: { sub: { projects: ['a', 'b'] } } },
     },
   });
   command('setup');
   const before = read();
   const failures = [
-    [['remove', 'a'], /Groups link to a: other\/a, team\/sub\/a/],
-    [['remove', 'b'], /Groups link to b: team\/sub\/b\. Remove those links/],
-    [['remove', 'team'], /team is a group/],
+    [['remove', 'a'], /Spaces link to a: other\/a, team\/sub\/a/],
+    [['remove', 'b'], /Spaces link to b: team\/sub\/b\. Remove those links/],
+    [['remove', 'team'], /team is a space/],
     [['remove', 'missing'], /missing is not a project/],
     [['remove', '../a'], /Invalid project path/],
   ];

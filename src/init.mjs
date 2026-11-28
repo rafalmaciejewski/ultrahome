@@ -10,16 +10,16 @@ import { syncInstructions } from './instructions.mjs';
 import { readState, withLock } from './state.mjs';
 
 const emptyConfig =
-  JSON.stringify({ version: 1, projects: {}, groups: {} }, null, 2) + '\n';
+  JSON.stringify({ version: 1, projects: {}, spaces: {} }, null, 2) + '\n';
 const instructions = `# Home repo
 
-This repo collects Git projects and organizes them into groups. A group is a
+This repo collects Git projects and organizes them into spaces. A space is a
 directory of links to the projects that one area of work needs.
 
-- For work in one area, open its group and read the group's AGENTS.md first.
+- For work in one area, open its space and read the space's AGENTS.md first.
 - Each project is its own Git repository. Run Git commands inside the
   project, not from this repo, and follow the project's own instructions there.
-- A group's projects are symbolic links. If a search from a group finds
+- A space's projects are symbolic links. If a search from a space finds
   nothing, follow links (\`rg --follow\`) or search the project's path.
 - Run \`npx ultrahome setup\` from this repo's root to connect projects and
   validate the home.

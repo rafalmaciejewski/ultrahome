@@ -11,7 +11,7 @@ test('the fetch guard stops pulls that would delete or overwrite managed paths',
       a: { remote: source('source-a') },
       b: { remote: source('source-b') },
     },
-    groups: { team: { projects: ['a', 'b'] } },
+    spaces: { team: { projects: ['a', 'b'] } },
   });
   command('setup');
   commit(home);
@@ -26,7 +26,7 @@ test('the fetch guard stops pulls that would delete or overwrite managed paths',
   const push = (...files) => {
     for (const file of files) {
       const target = path.join(teammate, file);
-      // A group directory can hold tracked files, such as its AGENTS.md.
+      // A space directory can hold tracked files, such as its AGENTS.md.
       if (fs.statSync(target, { throwIfNoEntry: false })?.isDirectory())
         git(teammate, 'rm', '-rq', file);
       fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -42,7 +42,7 @@ test('the fetch guard stops pulls that would delete or overwrite managed paths',
   for (const [file, collision] of [
     ['A', 'a'], // A checkout path, in another case
     ['team/b/README.md', 'team/b'], // Beneath a link
-    ['team', 'team'], // Replaces the group directory above checkouts
+    ['team', 'team'], // Replaces the space directory above checkouts
     ['team/a', 'team/a'], // A link path
     ['.ultrahome/state.json', '.ultrahome'], // Local state
     ['.claude/settings.local.json', '.claude/settings.local.json'], // Local Claude Code settings

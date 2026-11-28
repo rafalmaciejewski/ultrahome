@@ -60,7 +60,7 @@ function managedFile(root, name, lines) {
 export function checkedIgnore(root, entries = []) {
   return managedFile(root, '.gitignore', [
     '/.ultrahome/',
-    // Atomic writes stage next to the file, including beside each group's
+    // Atomic writes stage next to the file, including beside each space's
     // Claude Code settings.
     '.ultrahome-write-*',
     ...patterns(entries, '/'),

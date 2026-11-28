@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { addProject, cli, fixture, run } from './helpers.mjs';
 
-test('add clones projects at the home root and links them into groups', (t) => {
+test('add clones projects at the home root and links them into spaces', (t) => {
   const { home, base, git, commit, source, command } = fixture(t);
   const local = source('remote');
   const api = 'https://example.test/org/api.git';
@@ -14,8 +14,8 @@ test('add clones projects at the home root and links them into groups', (t) => {
   const layout = JSON.parse(
     fs.readFileSync(path.join(home, '.ultrahome.json'), 'utf8'),
   );
-  assert.deepEqual(layout.groups.team.projects, ['api']);
-  // From a group directory, the path is relative to that group.
+  assert.deepEqual(layout.spaces.team.projects, ['api']);
+  // From a space directory, the path is relative to that space.
   addProject(path.join(home, 'team'), web, 'frontend/web', local);
   for (const id of ['api', 'web'])
     assert.equal(
@@ -58,7 +58,7 @@ test('add keeps the formatting and key order of the config', (t) => {
   fs.writeFileSync(
     path.join(home, '.ultrahome.json'),
     `{
-  "groups": {
+  "spaces": {
     "other": { "projects": [] },
     "team": { "projects": [] }
   },
@@ -73,18 +73,18 @@ test('add keeps the formatting and key order of the config', (t) => {
   const text = read();
   assert(text.includes('    "other": { "projects": [] },\n'), text);
   assert.deepEqual(Object.keys(JSON.parse(text)), [
-    'groups',
+    'spaces',
     'version',
     'projects',
   ]);
   assert.deepEqual(JSON.parse(text), {
     version: 1,
     projects: { api: { remote: url } },
-    groups: {
+    spaces: {
       other: { projects: [] },
       team: {
         projects: ['api'],
-        groups: { sub: { projects: ['api'] } },
+        spaces: { sub: { projects: ['api'] } },
       },
     },
   });
@@ -93,10 +93,10 @@ test('add keeps the formatting and key order of the config', (t) => {
 
 test('Git ignores staging that interrupted writes leave behind', (t) => {
   const { home, git, config, command } = fixture(t);
-  config({ groups: { team: {} } });
+  config({ spaces: { team: {} } });
   command('setup');
   // Writes stage next to the file: at the home root, and beside the Claude
-  // Code settings of the home and each group.
+  // Code settings of the home and each space.
   for (const dir of [
     '.ultrahome-write-x',
     '.claude/.ultrahome-write-x',
@@ -109,10 +109,10 @@ test('Git ignores staging that interrupted writes leave behind', (t) => {
   );
 });
 
-test('add from a group directory registers the project at the root and links it there', (t) => {
+test('add from a space directory registers the project at the root and links it there', (t) => {
   const { home, source, config } = fixture(t);
   const local = source('remote');
-  config({ groups: { other: {}, team: { groups: { sub: {} } } } });
+  config({ spaces: { other: {}, team: { spaces: { sub: {} } } } });
   const read = () =>
     JSON.parse(fs.readFileSync(path.join(home, '.ultrahome.json'), 'utf8'));
   fs.mkdirSync(path.join(home, 'team/sub'), { recursive: true });
@@ -125,9 +125,9 @@ test('add from a group directory registers the project at the root and links it 
   );
   assert.deepEqual(read(), {
     version: 1,
-    groups: {
+    spaces: {
       other: {},
-      team: { projects: ['a'], groups: { sub: { projects: ['b'] } } },
+      team: { projects: ['a'], spaces: { sub: { projects: ['b'] } } },
     },
     projects: {
       a: { remote: 'https://example.test/a.git' },
@@ -141,26 +141,26 @@ test('add from a group directory registers the project at the root and links it 
 test('add and remove resolve ./, .., and absolute paths from the current directory', (t) => {
   const { home, source, config, read, ultrahome } = fixture(t);
   const local = source('remote');
-  config({ groups: { team: {}, other: {} } });
+  config({ spaces: { team: {}, other: {} } });
   const team = path.join(home, 'team');
   addProject(home, 'https://example.test/a.git', './team/a', local);
   addProject(team, 'https://example.test/b.git', '../other/b/', local);
   addProject(team, 'https://example.test/c.git', path.join(team, 'c'), local);
-  const groups = () => JSON.parse(read()).groups;
-  assert.deepEqual(groups(), {
+  const spaces = () => JSON.parse(read()).spaces;
+  assert.deepEqual(spaces(), {
     team: { projects: ['a', 'c'] },
     other: { projects: ['b'] },
   });
   assert.equal(fs.readlinkSync(path.join(home, 'other/b')), '../b');
   ultrahome(['rm', './a'], { dir: team });
   ultrahome(['rm', '../other/b'], { dir: team });
-  assert.deepEqual(groups(), {
+  assert.deepEqual(spaces(), {
     team: { projects: ['c'] },
     other: { projects: [] },
   });
   assert.match(
     ultrahome(['rm', '.'], { dir: team, failure: true }),
-    /team is a group/,
+    /team is a space/,
   );
 });
 
@@ -168,7 +168,7 @@ test('add keeps existing links and retries failed clones', (t) => {
   const { home, base, read, source, config, command } = fixture(t);
   config({
     projects: { existing: { remote: source('original') } },
-    groups: { division: { groups: { team: { projects: ['existing'] } } } },
+    spaces: { division: { spaces: { team: { projects: ['existing'] } } } },
   });
   const url = 'ssh://git@example.test:2222/org/api.git';
   const local = path.join(base, 'later');
@@ -178,7 +178,7 @@ test('add keeps existing links and retries failed clones', (t) => {
   addProject(home, url, 'division/team/api', local);
   const layout = JSON.parse(read());
   assert.deepEqual(layout.projects.api, { remote: url });
-  assert.deepEqual(layout.groups.division.groups.team.projects, [
+  assert.deepEqual(layout.spaces.division.spaces.team.projects, [
     'existing',
     'api',
   ]);
@@ -198,13 +198,13 @@ test('invalid add arguments and occupied paths leave the config untouched', (t) 
   const { home, config, ultrahome } = fixture(t);
   config({
     projects: { api: { remote: '../unavailable' } },
-    groups: { team: {} },
+    spaces: { team: {} },
   });
   const file = path.join(home, '.ultrahome.json');
   const previous = fs.readFileSync(file, 'utf8');
   const url = 'http://example.test/org/api.git';
   for (const [args, message] of [
-    [[url, 'api/sub'], /api is a project, not a group/],
+    [[url, 'api/sub'], /api is a project, not a space/],
     [[url, 'team/api'], /already has a project api from another source/],
     [['../unavailable', 'other'], /already has this repository as api/],
   ])
@@ -276,7 +276,7 @@ test('add accepts local paths and every URL form a config accepts', (t) => {
     c: { remote: c },
     d: { remote: `file://${d}` },
   });
-  assert.deepEqual(config.groups.team.projects, ['b']);
+  assert.deepEqual(config.spaces.team.projects, ['b']);
   for (const id of ['a', 'b', 'c', 'd'])
     assert.equal(
       fs.readFileSync(path.join(home, id, 'README.md'), 'utf8'),
@@ -289,7 +289,7 @@ test('add accepts local paths and every URL form a config accepts', (t) => {
     ultrahome(['add', '../../local-a', 'first'], { dir: team, failure: true }),
     /already has this repository as a\. Use that name/,
   );
-  assert.deepEqual(JSON.parse(read()).groups.team.projects, ['b', 'a']);
+  assert.deepEqual(JSON.parse(read()).spaces.team.projects, ['b', 'a']);
   assert.equal(fs.readlinkSync(path.join(team, 'a')), '../a');
   command('validate');
 

@@ -1,12 +1,12 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
-import { groupsOf, syncAgentSettings, syncWorktreeBase } from './agents.mjs';
+import { spacesOf, syncAgentSettings, syncWorktreeBase } from './agents.mjs';
 import { cloneProjects } from './clone.mjs';
 import { META } from './config.mjs';
 import { atomic, stat, temporary } from './filesystem.mjs';
 import { syncGuard } from './guard.mjs';
 import {
-  droppedGroups,
+  droppedSpaces,
   ignoredPaths,
   keptCheckouts,
   linkValue,
@@ -104,13 +104,13 @@ function forgetRemovedCheckouts(layout, state, selected) {
   }
 }
 
-// Removes the directories of dropped groups that nothing is left in. Files
+// Removes the directories of dropped spaces that nothing is left in. Files
 // such as an AGENTS.md keep theirs.
-function removeEmptyGroups(root, groups) {
-  for (const group of groups) {
+function removeEmptySpaces(root, spaces) {
+  for (const space of spaces) {
     try {
-      fs.rmdirSync(path.join(root, group));
-      console.log(`Removed group ${group}`);
+      fs.rmdirSync(path.join(root, space));
+      console.log(`Removed space ${space}`);
     } catch (error) {
       if (!['ENOENT', 'ENOTEMPTY', 'EEXIST', 'ENOTDIR'].includes(error.code))
         throw error;
@@ -143,7 +143,7 @@ export async function connectProject(
   );
   if (entry !== target)
     connectLinks(root, [[entry, target]], state, available, conflicts, errors);
-  syncAgentSettings(layout, state, groupsOf([entry]));
+  syncAgentSettings(layout, state, spacesOf([entry]));
   syncGuard(root, state);
   return report('add', errors);
 }
@@ -155,7 +155,7 @@ export function disconnectProject({ layout, state, search }, entry) {
   const errors = [];
   const only = (path) => path === entry;
   // Before removal, while state still lists the checkout as Ultrahome's.
-  syncAgentSettings(layout, state, groupsOf([entry]));
+  syncAgentSettings(layout, state, spacesOf([entry]));
   removeObsoleteLinks(root, state, layout.links, errors, only);
   forgetRemovedCheckouts(layout, state, only);
   // A dropped checkout stays ignored until it's deleted.
@@ -165,19 +165,19 @@ export function disconnectProject({ layout, state, search }, entry) {
 }
 
 // Brings the whole home in line with its config. It runs only from the home
-// root, since parent groups' settings and the shared checkouts depend on
-// every group.
+// root, since parent spaces' settings and the shared checkouts depend on
+// every space.
 async function applySetup({ layout, state, conflicts, ignore, search }) {
-  const { root, links, repos, groups } = layout;
+  const { root, links, repos, spaces } = layout;
   const all = () => true;
   writeIgnores(root, ignore, search);
-  for (const group of groups)
-    fs.mkdirSync(path.join(root, group), { recursive: true });
-  for (const file of syncInstructions(root, groups))
+  for (const space of spaces)
+    fs.mkdirSync(path.join(root, space), { recursive: true });
+  for (const file of syncInstructions(root, spaces))
     console.log(`Added ${file} so Claude Code reads AGENTS.md`);
-  // Before removals, while state still lists dropped checkouts and groups.
-  const dropped = droppedGroups(layout, state);
-  syncAgentSettings(layout, state, [...groups, ...dropped]);
+  // Before removals, while state still lists dropped checkouts and spaces.
+  const dropped = droppedSpaces(layout, state);
+  syncAgentSettings(layout, state, [...spaces, ...dropped]);
   const errors = [];
   removeObsoleteLinks(root, state, links, errors, all);
   const available = await connectProjects(
@@ -189,7 +189,7 @@ async function applySetup({ layout, state, conflicts, ignore, search }) {
   );
   connectLinks(root, links, state, available, conflicts, errors);
   forgetRemovedCheckouts(layout, state, all);
-  removeEmptyGroups(root, dropped);
+  removeEmptySpaces(root, dropped);
   writeIgnores(root, checkedIgnore(root, ignoredPaths(layout, state)), search);
   syncGuard(root, state);
   syncWorktreeBase(root);
