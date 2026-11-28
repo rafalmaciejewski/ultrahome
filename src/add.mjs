@@ -5,8 +5,10 @@ import {
   cloneRemote,
   configEditor,
   isLocalPath,
+  isName,
   Layout,
   parseEntry,
+  repositoryName,
   sameRemote,
 } from './config.mjs';
 import { atomic } from './filesystem.mjs';
@@ -24,11 +26,38 @@ function configRemote(root, cwd, source) {
     .join('/');
 }
 
+// Without a path, the project goes in the space where `add` runs, under the
+// name that git clone would give its directory.
+function defaultPath(root, cwd, source) {
+  const name = repositoryName(source);
+  // A repository the home already has keeps its ID, which `add` checks again
+  // once it holds the lock. That also names one whose name couldn't be an ID.
+  const id = isName(name) ? name : existingId(root, cwd, source);
+  if (id === undefined)
+    throw new Error(
+      "Can't tell what to name this project. Give it a name: npx ultrahome add <source> <name>",
+    );
+  return path.join(path.relative(root, cwd), id).split(path.sep).join('/');
+}
+
+// The ID of the project that the home already has for `source`, if any.
+function existingId(root, cwd, source) {
+  const resolved = cloneRemote(root, configRemote(root, cwd, source));
+  const found = [...new Layout(root).repos].find(([, spec]) =>
+    sameRemote(spec.remote, resolved),
+  );
+  return found?.[0];
+}
+
+// Adds the project from `source` at `projectPath`, a path from the home root,
+// or in the space at `cwd` when it's undefined.
 export function add(root, source, projectPath, cwd = root) {
-  const { space, project, entry } = parseEntry(projectPath);
-  checkRemote(project, source);
+  const named = projectPath !== undefined;
+  const parsed = parseEntry(projectPath ?? defaultPath(root, cwd, source));
+  const { space } = parsed;
+  checkRemote(parsed.project, source);
   const remote = configRemote(root, cwd, source);
-  checkRemote(project, remote);
+  checkRemote(parsed.project, remote);
   const resolved = cloneRemote(root, remote);
 
   return withLock(root, () => {
@@ -44,17 +73,18 @@ export function add(root, source, projectPath, cwd = root) {
       const spec = current.repos.get(id);
       return spec !== undefined && sameRemote(spec.remote, resolved);
     };
+    // Projects are cloned at the home root, and spaces link to them under
+    // their IDs. A repository the home already has is linked instead of
+    // cloned again, and keeps its ID when `add` got no name for it.
+    const existing = [...current.repos.keys()].find(sameSource);
+    const project = named ? parsed.project : (existing ?? parsed.project);
+    const entry = path.join(space, project);
     if (current.entries.has(entry)) {
       if (sameSource(project)) return connectProject(inspectHome(root), entry);
       throw new Error(
-        `Project path ${projectPath} already belongs to another source`,
+        `Project path ${entry} already belongs to another source`,
       );
     }
-
-    // Projects are cloned at the home root, and spaces link to them under
-    // their IDs. A repository the home already has is linked instead of
-    // cloned again.
-    const existing = [...current.repos.keys()].find(sameSource);
     if (existing !== undefined && existing !== project)
       throw new Error(
         `The home already has this repository as ${existing}. Use that name.`,

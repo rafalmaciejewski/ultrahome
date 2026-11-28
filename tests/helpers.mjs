@@ -78,7 +78,8 @@ export function fixture(t) {
 }
 
 // Adds a project from `url`, cloning `localRepo` instead through Git's URL
-// rewriting, so the real clone path runs offline.
+// rewriting, so the real clone path runs offline. Without an `id`, add names
+// the project.
 export function addProject(dir, url, id, localRepo, failure = false) {
   const env = {
     ...process.env,
@@ -86,7 +87,8 @@ export function addProject(dir, url, id, localRepo, failure = false) {
     GIT_CONFIG_KEY_0: `url.${localRepo}.insteadOf`,
     GIT_CONFIG_VALUE_0: url,
   };
-  return run(dir, process.execPath, [cli, 'add', url, id], failure, env);
+  const args = [cli, 'add', url, ...(id === undefined ? [] : [id])];
+  return run(dir, process.execPath, args, failure, env);
 }
 
 export const exists = (file) =>

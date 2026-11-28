@@ -17,7 +17,7 @@ test('CLI help works outside a home for the root and each command', () => {
     assert.equal(invoke(command, '--help'), help);
     assert.equal(invoke(command, '-h'), help);
   }
-  assert.match(invoke('help', 'add'), /<source> <path>/);
+  assert.match(invoke('help', 'add'), /<source> \[path\]/);
   assert.equal(invoke('rm', '--help'), invoke('help', 'remove'));
   for (const command of ['setup', 'validate', 'remove a'])
     assert.match(

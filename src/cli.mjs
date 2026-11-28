@@ -57,22 +57,22 @@ program
 program
   .command('add')
   .description(
-    'Add a project: clone it once at the home root, and link it at <path> when that is in a space',
+    'Add a project: clone it once at the home root, and link it at [path] when that is in a space',
   )
   .argument(
     '<source>',
     'Git clone URL (HTTP(S) or SSH), or a local path relative to the current directory',
   )
   .argument(
-    '<path>',
-    'Where the project goes, relative to the current directory: an ID (e.g. api) or a space path (e.g. team/api)',
+    '[path]',
+    'Where the project goes, relative to the current directory: an ID (e.g. api) or a space path (e.g. team/api). Defaults to the current directory and the name git clone would use',
   )
   .action(async (source, projectPath) => {
     const home = findHome();
     process.exitCode = await add(
       home.root,
       source,
-      fromRoot(home, projectPath),
+      projectPath === undefined ? undefined : fromRoot(home, projectPath),
       home.cwd,
     );
   });

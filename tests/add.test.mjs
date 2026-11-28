@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { repositoryName } from '../src/config.mjs';
 import { addProject, cli, fixture, run } from './helpers.mjs';
 
 test('add clones projects at the home root and links them into spaces', (t) => {
@@ -207,10 +208,11 @@ test('invalid add arguments and occupied paths leave the config untouched', (t) 
     [[url, 'api/sub'], /api is a project, not a space/],
     [[url, 'team/api'], /already has a project api from another source/],
     [['../unavailable', 'other'], /already has this repository as api/],
+    [[url], /Project path api already belongs to another source/],
+    [['.'], /Can't tell what to name this project\. Give it a name/],
   ])
     assert.match(ultrahome(['add', ...args], { failure: true }), message);
   for (const args of [
-    [url],
     ['', 'api'],
     ['helper::payload', 'api'],
     ['ftp://host/repo', 'api'],
@@ -301,4 +303,59 @@ test('add accepts local paths and every URL form a config accepts', (t) => {
     addProject(home, url, id, local);
     assert.deepEqual(JSON.parse(read()).projects[id], { remote: url });
   }
+});
+
+test('add names a project like git clone names its directory', () => {
+  for (const [source, name] of [
+    ['git@github.com:org/api.git', 'api'],
+    ['https://github.com/org/api/', 'api'],
+    ['ssh://git@example.test:2222/org/Next.js.git', 'Next.js'],
+    ['https://user@example.test/org/web.git', 'web'],
+    ['file:///srv/api.git', 'api'],
+    ['/srv/repo/.git', 'repo'],
+    ['../local-a', 'local-a'],
+    ['host:repo.git', 'repo'],
+    ['https://example.test:8080', 'example.test'],
+    ['/', ''],
+  ])
+    assert.equal(repositoryName(source), name, source);
+});
+
+test('add without a path adds the project where it runs, named after its repository', (t) => {
+  const { home, read, source, config, ultrahome, command } = fixture(t);
+  config({ spaces: { team: { spaces: { sub: {} } } } });
+  const team = path.join(home, 'team');
+  fs.mkdirSync(path.join(team, 'sub'), { recursive: true });
+  const local = source('remote');
+  addProject(home, 'https://example.test/org/api.git/', undefined, local);
+  addProject(team, 'git@example.test:org/web.git', undefined, local);
+  // A repository the home already has keeps its ID, whatever its URL says.
+  const payments = source('payments');
+  ultrahome(['add', payments, 'pay']);
+  ultrahome(['add', `file://${payments}/.git`], {
+    dir: path.join(team, 'sub'),
+  });
+  // Even when its name couldn't be a project ID.
+  ultrahome(['add', source('.dotfiles'), 'dotfiles']);
+  ultrahome(['add', '../../.dotfiles'], { dir: team });
+  const layout = JSON.parse(read());
+  assert.deepEqual(Object.keys(layout.projects), [
+    'api',
+    'web',
+    'pay',
+    'dotfiles',
+  ]);
+  assert.deepEqual(layout.spaces, {
+    team: {
+      projects: ['web', 'dotfiles'],
+      spaces: { sub: { projects: ['pay'] } },
+    },
+  });
+  assert.equal(fs.readlinkSync(path.join(team, 'web')), '../web');
+  assert.equal(fs.readlinkSync(path.join(team, 'sub/pay')), '../../pay');
+  assert.match(
+    ultrahome(['add', local], { dir: path.join(home, 'api'), failure: true }),
+    /api is a project, not a space/,
+  );
+  command('validate');
 });

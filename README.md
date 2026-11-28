@@ -78,13 +78,17 @@ npx ultrahome init team-home
 cd team-home
 ```
 
-Then add your projects, each with its Git URL and a path in the home:
+Then add your projects, each with its Git URL and, optionally, a path in the
+home:
 
 ```sh
-npx ultrahome add git@github.com:example/payments.git payments
+npx ultrahome add git@github.com:example/payments.git
 npx ultrahome add git@github.com:example/storefront.git checkout/storefront
 npx ultrahome add git@github.com:example/payments.git checkout/payments
 ```
+
+Without a path, the project is named after its repository, like a
+`git clone`, and goes where you run `add`.
 
 Each project is cloned once, at the home root. A path with a space, such as
 `checkout/storefront`, also links the project into that space, creating the
@@ -129,7 +133,7 @@ from that space's directory.
 | Command               | What it does                                                 |
 | --------------------- | ------------------------------------------------------------ |
 | `init [dir]`          | Create a home                                                |
-| `add <source> <path>` | Add a project, such as `payments` or `checkout/payments`     |
+| `add <source> [path]` | Add a project, such as `payments` or `checkout/payments`     |
 | `remove <path>`       | Remove a space link, or a project from the home (alias `rm`) |
 | `setup`               | Clone projects, create links and agent files, and validate   |
 | `validate`            | Check the home without changing anything                     |
