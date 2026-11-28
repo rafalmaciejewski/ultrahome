@@ -97,7 +97,7 @@ test('checkout skips projects it cannot switch, and --force switches uncommitted
   for (const message of [
     'Skipped dirty: it has uncommitted changes. Commit or stash them, or run npx ultrahome checkout --force.',
     'Skipped conflict: it has uncommitted changes.',
-    "Skipped unknown: Ultrahome can't tell its default branch, since origin/HEAD isn't set. Set it with git -C unknown remote set-head origin --auto, or set defaultBranch for unknown in .ultrahome.json.",
+    "Skipped unknown: Ultrahome can't tell its default branch, since origin/HEAD isn't set. Set it with git -C unknown remote set-head origin --auto, or run npx ultrahome default-branch <branch> in unknown.",
     "Skipped missing-branch: it has no branch nope, locally or from origin. If it's new, run git -C missing-branch fetch origin.",
   ])
     assert(output.includes(message), output);

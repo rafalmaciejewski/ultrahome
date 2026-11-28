@@ -33,7 +33,7 @@ export function checkout(root, here, { force = false } = {}) {
     const { remote, branch } = defaultBranch(dir, spec);
     const quoted = shellQuote(remote);
     if (!branch)
-      return `Skipped ${id}: Ultrahome can't tell its default branch, since ${remote}/HEAD isn't set. Set it with ${gitHere} remote set-head ${quoted} --auto, or set defaultBranch for ${id} in .ultrahome.json.`;
+      return `Skipped ${id}: Ultrahome can't tell its default branch, since ${remote}/HEAD isn't set. Set it with ${gitHere} remote set-head ${quoted} --auto, or run npx ultrahome default-branch <branch> in ${id}.`;
     if (currentBranch(dir) === branch) {
       say(`${id} is already on ${branch}`);
       return;

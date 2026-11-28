@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Command } from 'commander';
 import { add } from './add.mjs';
 import { checkout } from './checkout.mjs';
+import { setDefaultBranch } from './default-branch.mjs';
 import { init } from './init.mjs';
 import { findConfig } from './config.mjs';
 import { stat } from './filesystem.mjs';
@@ -136,6 +137,17 @@ program
   .action(({ force }) => {
     const { root, here } = findHome();
     process.exitCode = checkout(root, here, { force });
+  });
+
+program
+  .command('default-branch')
+  .description(
+    "Set the current project's default branch in .ultrahome.json (run it from inside the project)",
+  )
+  .argument('[branch]', 'Branch to set (default: the current branch)')
+  .action(async (branch) => {
+    const { root, here } = findHome();
+    process.exitCode = await setDefaultBranch(root, here, branch);
   });
 
 program
