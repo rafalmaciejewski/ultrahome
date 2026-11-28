@@ -68,16 +68,16 @@ program
   )
   .argument(
     '[path]',
-    'Where the project goes, relative to the current directory: an ID (e.g. api) or a space path (e.g. team/api). Defaults to the current directory and the name git clone would use',
+    'Where the project goes, relative to the current directory: an ID (e.g. api), a space and ID (e.g. team/api), or a space with a trailing slash (e.g. team/). Without an ID, the project takes the name git clone would use, and without a path, it goes in the current directory',
   )
   .action(async (source, projectPath) => {
     const home = findHome();
-    process.exitCode = await add(
-      home.root,
-      source,
-      projectPath === undefined ? undefined : fromRoot(home, projectPath),
-      home.cwd,
-    );
+    // A trailing slash marks a space, without a project ID.
+    const target =
+      projectPath === undefined
+        ? undefined
+        : fromRoot(home, projectPath) + (projectPath.endsWith('/') ? '/' : '');
+    process.exitCode = await add(home.root, source, target, home.cwd);
   });
 
 program

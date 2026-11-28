@@ -27,10 +27,13 @@ function configRemote(root, cwd, source) {
     .join('/');
 }
 
-// Without a path, the project goes in the space where `add` runs, under the
-// name that git clone would give its directory.
-function defaultPath(root, cwd, source) {
-  checkSpaceName(path.relative(root, cwd) || '.');
+// Without a project ID, the project goes in the space that `projectPath`
+// names with a trailing slash, or else in the space at `cwd`, under the name
+// that git clone would give its directory.
+function defaultPath(root, projectPath, cwd, source) {
+  const space =
+    projectPath?.replace(/\/+$/, '') || path.relative(root, cwd) || '.';
+  checkSpaceName(space);
   const name = repositoryName(source);
   // A repository the home already has keeps its ID, which `add` checks again
   // once it holds the lock. That also names one whose name couldn't be an ID.
@@ -39,7 +42,7 @@ function defaultPath(root, cwd, source) {
     throw new Error(
       "Can't tell what to name this project. Give it a name: npx ultrahome add <source> <name>",
     );
-  return path.join(path.relative(root, cwd), id).split(path.sep).join('/');
+  return path.join(space, id).split(path.sep).join('/');
 }
 
 // The ID of the project that the home already has for `source`, if any.
@@ -51,11 +54,14 @@ function existingId(root, cwd, source) {
   return found?.[0];
 }
 
-// Adds the project from `source` at `projectPath`, a path from the home root,
-// or in the space at `cwd` when it's undefined.
+// Adds the project from `source` at `projectPath`, a path from the home root.
+// A path that ends with a slash names only the space, and without a path,
+// the project goes in the space at `cwd`.
 export function add(root, source, projectPath, cwd = root) {
-  const named = projectPath !== undefined;
-  const parsed = parseEntry(projectPath ?? defaultPath(root, cwd, source));
+  const named = projectPath !== undefined && !projectPath.endsWith('/');
+  const parsed = parseEntry(
+    named ? projectPath : defaultPath(root, projectPath, cwd, source),
+  );
   const { space } = parsed;
   checkRemote(parsed.project, source);
   const remote = configRemote(root, cwd, source);
