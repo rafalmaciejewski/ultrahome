@@ -145,7 +145,7 @@ test('add and remove resolve ./, .., and absolute paths from the current directo
   config({ spaces: { team: {}, other: {} } });
   const team = path.join(home, 'team');
   addProject(home, 'https://example.test/a.git', './team/a', local);
-  addProject(team, 'https://example.test/b.git', '../other/b/', local);
+  addProject(team, 'https://example.test/b.git', '../other/', local);
   addProject(team, 'https://example.test/c.git', path.join(team, 'c'), local);
   const spaces = () => JSON.parse(read()).spaces;
   assert.deepEqual(spaces(), {
@@ -401,4 +401,35 @@ test('any directory in the home is a space that add can link projects into', (t)
   );
   assert.equal(read(), before);
   assert(!fs.existsSync(path.join(other, 'docs/api')));
+});
+
+test('add with a path that ends in a slash adds the project to that space', (t) => {
+  const { home, read, source, config, ultrahome, command } = fixture(t);
+  config({ spaces: { team: {} } });
+  fs.mkdirSync(path.join(home, 'team'));
+  const local = source('remote');
+  addProject(home, 'https://example.test/org/api.git', 'team/', local);
+  // A space the config doesn't have yet, and a repository the home has.
+  addProject(home, 'git@example.test:org/api', 'notes/drafts/', local);
+  const web = source('web');
+  ultrahome(['add', web, 'site']);
+  ultrahome(['add', web, '../team/'], { dir: path.join(home, 'notes') });
+  // From the home root, ./ is the root.
+  ultrahome(['add', source('cli'), './']);
+  const layout = JSON.parse(read());
+  assert.deepEqual(Object.keys(layout.projects), ['api', 'site', 'cli']);
+  assert.deepEqual(layout.spaces, {
+    team: { projects: ['api', 'site'] },
+    notes: { spaces: { drafts: { projects: ['api'] } } },
+  });
+  assert.equal(
+    fs.readlinkSync(path.join(home, 'notes/drafts/api')),
+    '../../api',
+  );
+  assert.equal(fs.readlinkSync(path.join(home, 'team/site')), '../site');
+  assert.match(
+    ultrahome(['add', web, 'cli/'], { failure: true }),
+    /cli is a project, not a space/,
+  );
+  command('validate');
 });

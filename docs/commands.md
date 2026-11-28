@@ -54,6 +54,13 @@ Without a path, the project goes where you run `add`, named the way
 npx ultrahome add git@github.com:example/storefront.git
 ```
 
+A path that ends with a slash names only the space, and the project gets the
+same name. From the home root, this does the same:
+
+```sh
+npx ultrahome add git@github.com:example/storefront.git checkout/
+```
+
 Any directory in the home outside the projects is a space, so to start one,
 create its directory and run `add` there. The config declares a space once
 `add` links a project into it. Space names follow the same rules as project
@@ -61,7 +68,7 @@ IDs, so `add` refuses hidden directories, such as `.notes`.
 
 When the home already has the repository, `add` links the existing checkout
 instead of cloning it again, whatever URL form you give. A link is always
-named after its project, so without a path `add` uses the project's ID. It's
+named after its project, so without a name `add` uses the project's ID. It's
 an error to give a repository the home already has another name, or to add
 another repository under a name the home already uses.
 

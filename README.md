@@ -97,8 +97,9 @@ npx ultrahome add git@github.com:example/payments.git
 
 This clones `storefront` at the home root and links it into `checkout`.
 Adding a repository the home already has, such as `payments`, only adds the
-link. `add` also takes a path from where you run it, such as
-`npx ultrahome add <url> checkout/storefront` from the home root.
+link. `add` also takes a path from where you run it. From the home root,
+`npx ultrahome add <url> checkout/` adds the project to `checkout` the same
+way, and `checkout/storefront` names it too.
 
 Give each space an `AGENTS.md` that tells agents what the space is for and how
 its projects fit together.
