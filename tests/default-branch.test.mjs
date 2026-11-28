@@ -102,3 +102,40 @@ test('default-branch renames baseBranch, the old name of defaultBranch', (t) => 
   ultrahome(['default-branch'], { dir: path.join(home, 'a') });
   assert.doesNotMatch(read(), /baseBranch/);
 });
+
+test('set-default-branches sets the default branch of every project from the home root', (t) => {
+  const { home, base, git, main, read, defaults, ultrahome, command } =
+    workspace(t, ['a', 'b', 'c']);
+  git(path.join(home, 'b'), 'switch', '-q', 'develop');
+  const output = ultrahome(['set-default-branches']);
+  assert.match(
+    output,
+    new RegExp(`^Set the default branch of a to ${main}$`, 'm'),
+  );
+  assert.match(output, /^Set the default branch of b to develop$/m);
+  assert.deepEqual(defaults(), { a: main, b: 'develop', c: main });
+
+  // A branch by name, for every project that has it. The rest are reported.
+  git(path.join(base, 'c'), 'branch', '-q', '-D', 'develop');
+  git(path.join(home, 'c'), 'fetch', '-q', '--prune', 'origin');
+  const named = ultrahome(['set-default-branches', 'develop'], {
+    failure: true,
+  });
+  assert.match(named, /^The default branch of b is already develop$/m);
+  assert.match(named, /c has no branch develop from origin/);
+  assert.deepEqual(defaults(), { a: 'develop', b: 'develop', c: main });
+
+  // It runs only from the home root.
+  const before = read();
+  for (const dir of [path.join(home, 'team'), path.join(home, 'a')])
+    assert.match(
+      ultrahome(['set-default-branches'], { dir, failure: true }),
+      /Run npx ultrahome set-default-branches from the home root/,
+    );
+  assert.match(
+    ultrahome(['default-branch'], { failure: true }),
+    /run npx ultrahome set-default-branches from the home root/,
+  );
+  assert.equal(read(), before);
+  command('validate');
+});

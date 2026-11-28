@@ -2,9 +2,10 @@
 
 Run each command with `npx ultrahome <command>` inside the home. Commands find
 the home by looking up from the current directory for the first Git
-repository with a `.ultrahome.json` at its top. `setup` runs only from the
-home root. `pull`, `checkout`, and `validate` work on the whole home from the
-root, or on one space from that space's directory.
+repository with a `.ultrahome.json` at its top. `setup` and
+`set-default-branches` run only from the home root. `pull`, `checkout`, and
+`validate` work on the whole home from the root, or on one space from that
+space's directory.
 
 ## init
 
@@ -190,6 +191,21 @@ Because teammates' clones check out the default branch, it has to be on the
 remote that points to the project's repository. `default-branch` refuses a
 branch that the remote doesn't have, such as a new branch you haven't pushed
 yet. It reads the remote's branches from your last fetch.
+
+## set-default-branches
+
+```sh
+npx ultrahome set-default-branches [branch]
+```
+
+Runs [`default-branch`](#default-branch) for every project in the home: it
+sets each project's `defaultBranch` to the branch it's on, or to `[branch]`
+for all of them. It runs only from the home root, because it changes every
+project, whichever spaces link to it.
+
+It sets the projects it can in one change to `.ultrahome.json`, and lists the
+others at the end, such as a project that isn't cloned yet or whose remote
+doesn't have the branch.
 
 ## validate
 
