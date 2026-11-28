@@ -52,10 +52,10 @@ team-home/
 
 **Project object**
 
-| Field           | Required | Description                                                               |
-| --------------- | -------- | ------------------------------------------------------------------------- |
-| `remote`        | Yes      | Git clone URL: HTTP(S), SSH, or a local path relative to the home root.   |
-| `defaultBranch` | No       | Branch to check out on the first clone. Defaults to the remote's default. |
+| Field           | Required | Description                                                              |
+| --------------- | -------- | ------------------------------------------------------------------------ |
+| `remote`        | Yes      | Git clone URL: HTTP(S), SSH, or a local path relative to the home root.  |
+| `defaultBranch` | No       | Branch for the first clone and for `checkout`. Defaults to the remote's. |
 
 **Space**
 
