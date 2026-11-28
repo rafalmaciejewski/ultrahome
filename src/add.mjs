@@ -2,6 +2,7 @@ import path from 'node:path';
 import {
   ancestors,
   checkRemote,
+  checkSpaceName,
   cloneRemote,
   configEditor,
   isLocalPath,
@@ -29,6 +30,7 @@ function configRemote(root, cwd, source) {
 // Without a path, the project goes in the space where `add` runs, under the
 // name that git clone would give its directory.
 function defaultPath(root, cwd, source) {
+  checkSpaceName(path.relative(root, cwd) || '.');
   const name = repositoryName(source);
   // A repository the home already has keeps its ID, which `add` checks again
   // once it holds the lock. That also names one whose name couldn't be an ID.

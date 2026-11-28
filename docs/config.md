@@ -104,6 +104,10 @@ IDs of the projects to link, and each link is named after its project:
 Nest spaces with `spaces`, using the same format at every level. Any space
 can link any project.
 
+Every directory in the home outside the projects counts as a space, even
+before the config declares it. `ultrahome add` run in a directory declares
+its space, and any parent spaces, when it links the project there.
+
 To remove a space, delete it here and run `ultrahome setup`. See
 [remove](commands.md#remove).
 

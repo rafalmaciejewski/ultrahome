@@ -136,8 +136,13 @@ test('renaming a project only in letter case keeps its checkout', (t) => {
     fs.readFileSync(path.join(home, 'Payments/README.md'), 'utf8'),
     '# remote\n',
   );
-  if (fs.existsSync(path.join(home, 'PAYMENTS')))
-    for (const output of outputs) assert.doesNotMatch(output, /rm -rf/);
+  if (!fs.existsSync(path.join(home, 'PAYMENTS'))) return;
+  for (const output of outputs) assert.doesNotMatch(output, /rm -rf/);
+  // Commands that run in the checkout find it under its new name.
+  assert.match(
+    command('validate', { dir: path.join(home, 'payments'), failure: true }),
+    /not from project Payments/,
+  );
 });
 
 test('the conflict names an existing remote and quotes its command', (t) => {

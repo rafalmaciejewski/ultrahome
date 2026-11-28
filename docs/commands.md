@@ -53,6 +53,11 @@ Without a path, the project goes where you run `add`, named the way
 npx ultrahome add git@github.com:example/storefront.git
 ```
 
+Any directory in the home outside the projects is a space, so to start one,
+create its directory and run `add` there. The config declares a space once
+`add` links a project into it. Space names follow the same rules as project
+IDs, so `add` refuses hidden directories, such as `.notes`.
+
 When the home already has the repository, `add` links the existing checkout
 instead of cloning it again, whatever URL form you give. A link is always
 named after its project, so without a path `add` uses the project's ID. It's
@@ -141,7 +146,8 @@ issue says how to fix it, usually by running `setup`. It also checks that each
 space's Claude Code settings let sessions there edit the space's projects.
 
 From a space directory, it checks only that space, its subspaces, and the
-checkouts they link to.
+checkouts they link to. A directory the config doesn't declare yet counts as
+an empty space.
 
 ## help
 

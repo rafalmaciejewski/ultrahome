@@ -90,10 +90,16 @@ test('setup runs only from the home root, and validate checks one space from its
   fs.rmSync(path.join(home, 'b'), { recursive: true });
   command('validate', { dir: team });
   assert.match(command('validate', { failure: true }), /Missing checkout b/);
-  assert.match(
-    command('validate', { dir: path.join(home, 'notes'), failure: true }),
-    /notes is not a space/,
-  );
+  // Any directory is a space, even before the config declares it.
+  fs.rmSync(path.join(home, 'notes'), { recursive: true });
+  fs.mkdirSync(path.join(home, 'notes/drafts'), { recursive: true });
+  command('setup');
+  command('validate', { dir: path.join(home, 'notes/drafts') });
+  for (const dir of [path.join(home, 'a/.git'), path.join(team, 'c')])
+    assert.match(
+      command('validate', { dir, failure: true }),
+      /Run validate from the home root or a space directory, not from project [ac]\./,
+    );
 });
 
 test('setup connects available projects and recovers after a failed clone', (t) => {
