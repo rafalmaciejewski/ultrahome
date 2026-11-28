@@ -88,6 +88,11 @@ URL no longer match. `setup` and `validate` report each one with the
 `git remote set-url` command that updates it, and `setup` still sets up the
 rest of the home.
 
+A project's `defaultBranch` is the branch its first clone checks out and
+`ultrahome checkout` switches to. Without one, that's the branch its remote's
+`HEAD` points to. `ultrahome default-branch`, run in a project, sets it to the
+branch the project is on, or to one you name.
+
 Ultrahome rejects other Git transports, such as `<helper>::<address>` remote
 helpers, because they can run programs installed on a teammate's machine.
 

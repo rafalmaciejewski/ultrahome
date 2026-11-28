@@ -175,6 +175,22 @@ tracked files, and lists each one it skipped at the end. With `--force`, it
 switches those projects too: Git carries the changes over to the default
 branch, and refuses to switch a project when that would overwrite them.
 
+## default-branch
+
+```sh
+npx ultrahome default-branch [branch]
+```
+
+Sets the `defaultBranch` of the project you run it in, from anywhere inside
+its checkout or through a space's link to it. Without `[branch]`, it uses the
+branch the project is on. The first clone of the project checks out its
+default branch, and [`checkout`](#checkout) switches to it.
+
+Because teammates' clones check out the default branch, it has to be on the
+remote that points to the project's repository. `default-branch` refuses a
+branch that the remote doesn't have, such as a new branch you haven't pushed
+yet. It reads the remote's branches from your last fetch.
+
 ## validate
 
 ```sh

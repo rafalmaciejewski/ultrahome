@@ -138,16 +138,17 @@ Run each with `npx ultrahome <command>` inside the home. `setup` runs only from
 the home root. `pull`, `checkout`, and `validate` work on the whole home from
 the root, or on one space from that space's directory.
 
-| Command               | What it does                                                 |
-| --------------------- | ------------------------------------------------------------ |
-| `init [dir]`          | Create a home                                                |
-| `add <source> [path]` | Add a project, such as `payments` or `checkout/payments`     |
-| `remove <path>`       | Remove a space link, or a project from the home (alias `rm`) |
-| `setup`               | Clone projects, create links and agent files, and validate   |
-| `pull [--force]`      | Pull every project in the home or the current space          |
-| `checkout [--force]`  | Switch those projects to their default branches              |
-| `validate`            | Check the home without changing anything                     |
-| `help [command]`      | Show help for the CLI or a command                           |
+| Command                   | What it does                                                 |
+| ------------------------- | ------------------------------------------------------------ |
+| `init [dir]`              | Create a home                                                |
+| `add <source> [path]`     | Add a project, such as `payments` or `checkout/payments`     |
+| `remove <path>`           | Remove a space link, or a project from the home (alias `rm`) |
+| `setup`                   | Clone projects, create links and agent files, and validate   |
+| `pull [--force]`          | Pull every project in the home or the current space          |
+| `checkout [--force]`      | Switch those projects to their default branches              |
+| `default-branch [branch]` | Set the current project's default branch                     |
+| `validate`                | Check the home without changing anything                     |
+| `help [command]`          | Show help for the CLI or a command                           |
 
 See [Commands](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/commands.md)
 for details, and the [config reference](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/config.md)
