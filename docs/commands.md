@@ -3,8 +3,8 @@
 Run each command with `npx ultrahome <command>` inside the home. Commands find
 the home by looking up from the current directory for the first Git
 repository with a `.ultrahome.json` at its top. `setup` runs only from the
-home root. `pull` and `validate` work on the whole home from the root, or on
-one space from that space's directory.
+home root. `pull`, `checkout`, and `validate` work on the whole home from the
+root, or on one space from that space's directory.
 
 ## init
 
@@ -155,6 +155,25 @@ conflict with what it pulled, they stay in the stash, so nothing is lost.
 
 `pull` doesn't clone missing projects, so run `setup` for those. It exits
 with an error when it skipped or couldn't pull any project.
+
+## checkout
+
+```sh
+npx ultrahome checkout [--force]
+```
+
+Switches every project to its default branch, in the same projects that
+[`pull`](#pull) works on. A project's default branch is its `defaultBranch` in
+`.ultrahome.json`, or else the branch that its remote's `HEAD` points to,
+such as `origin/main`. It uses the remote that points to the project's
+repository, so a fork setup that keeps the project as `upstream` switches to
+`upstream`'s default branch. When there's no local branch of that name yet,
+`checkout` creates one that tracks the remote's.
+
+`checkout` doesn't fetch. It skips a project that has uncommitted changes to
+tracked files, and lists each one it skipped at the end. With `--force`, it
+switches those projects too: Git carries the changes over to the default
+branch, and refuses to switch a project when that would overwrite them.
 
 ## validate
 

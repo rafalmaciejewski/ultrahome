@@ -135,8 +135,8 @@ writes the config and `AGENTS.md` files and runs setup.
 ## Commands
 
 Run each with `npx ultrahome <command>` inside the home. `setup` runs only from
-the home root. `pull` and `validate` work on the whole home from the root, or
-on one space from that space's directory.
+the home root. `pull`, `checkout`, and `validate` work on the whole home from
+the root, or on one space from that space's directory.
 
 | Command               | What it does                                                 |
 | --------------------- | ------------------------------------------------------------ |
@@ -145,6 +145,7 @@ on one space from that space's directory.
 | `remove <path>`       | Remove a space link, or a project from the home (alias `rm`) |
 | `setup`               | Clone projects, create links and agent files, and validate   |
 | `pull [--force]`      | Pull every project in the home or the current space          |
+| `checkout [--force]`  | Switch those projects to their default branches              |
 | `validate`            | Check the home without changing anything                     |
 | `help [command]`      | Show help for the CLI or a command                           |
 

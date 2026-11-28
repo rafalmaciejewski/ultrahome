@@ -3,6 +3,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { Command } from 'commander';
 import { add } from './add.mjs';
+import { checkout } from './checkout.mjs';
 import { init } from './init.mjs';
 import { findConfig } from './config.mjs';
 import { stat } from './filesystem.mjs';
@@ -121,6 +122,20 @@ program
   .action(({ force }) => {
     const { root, here } = findHome();
     process.exitCode = pull(root, here, { force });
+  });
+
+program
+  .command('checkout')
+  .description(
+    'Switch every project in the current space (the whole home from its root), or the current project, to its default branch',
+  )
+  .option(
+    '-f, --force',
+    'Switch projects with uncommitted changes too: Git carries the changes over, and refuses to overwrite them',
+  )
+  .action(({ force }) => {
+    const { root, here } = findHome();
+    process.exitCode = checkout(root, here, { force });
   });
 
 program
