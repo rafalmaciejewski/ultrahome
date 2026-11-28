@@ -7,6 +7,7 @@ import { init } from './init.mjs';
 import { findConfig } from './config.mjs';
 import { stat } from './filesystem.mjs';
 import { remove } from './remove.mjs';
+import { pull } from './pull.mjs';
 import { printable } from './report.mjs';
 import { setup } from './setup.mjs';
 import { validate } from './validate.mjs';
@@ -106,6 +107,20 @@ program
         `Run npx ultrahome setup from the home root, ${root}. It sets up the whole home.`,
       );
     process.exitCode = await setup(root);
+  });
+
+program
+  .command('pull')
+  .description(
+    'Pull every project in the current space (the whole home from its root), or the current project',
+  )
+  .option(
+    '-f, --force',
+    'Pull projects with uncommitted changes too: Git stashes the changes and applies them again',
+  )
+  .action(({ force }) => {
+    const { root, here } = findHome();
+    process.exitCode = pull(root, here, { force });
   });
 
 program

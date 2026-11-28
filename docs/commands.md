@@ -3,8 +3,8 @@
 Run each command with `npx ultrahome <command>` inside the home. Commands find
 the home by looking up from the current directory for the first Git
 repository with a `.ultrahome.json` at its top. `setup` runs only from the
-home root. `validate` checks the whole home from the root, or one space from
-that space's directory.
+home root. `pull` and `validate` work on the whole home from the root, or on
+one space from that space's directory.
 
 ## init
 
@@ -126,13 +126,35 @@ points to the project's repository, over HTTPS or SSH. So a fork setup that
 keeps the project as `upstream` works. If something else holds a project's
 path, `setup` reports it and sets up the rest of the home.
 
-`setup` clones missing projects, but doesn't pull or update existing ones.
+`setup` clones missing projects, but doesn't update existing ones. Run
+[`pull`](#pull) for that.
 
 It clones up to six projects at once and shows their progress. Those clones
 can't prompt you, so one that needs a password, a key passphrase, or your OK
 for a new SSH host fails at first. In a terminal, `setup` then clones it again
 on its own, where Git and SSH can ask. If you stop `setup` with Ctrl-C, it
 removes partial clones, and the next run clones the rest.
+
+## pull
+
+```sh
+npx ultrahome pull [--force]
+```
+
+Runs `git pull` in every project: from the home root, in all of them, and
+from a space, in the projects that the space and its subspaces link to. From
+inside a project, it pulls only that project. Git's output and prompts go
+straight to your terminal, and your own pull settings, such as
+`pull.rebase`, apply.
+
+`pull` skips a project that isn't on a branch, whose branch has no upstream
+branch, or that has uncommitted changes to tracked files, and lists each one
+it skipped at the end. With `--force`, it pulls projects with uncommitted
+changes too: Git stashes the changes, pulls, and applies them again. If they
+conflict with what it pulled, they stay in the stash, so nothing is lost.
+
+`pull` doesn't clone missing projects, so run `setup` for those. It exits
+with an error when it skipped or couldn't pull any project.
 
 ## validate
 
