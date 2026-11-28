@@ -52,10 +52,10 @@ team-home/
 
 **Project object**
 
-| Field        | Required | Description                                                               |
-| ------------ | -------- | ------------------------------------------------------------------------- |
-| `remote`     | Yes      | Git clone URL: HTTP(S), SSH, or a local path relative to the home root.   |
-| `baseBranch` | No       | Branch to check out on the first clone. Defaults to the remote's default. |
+| Field           | Required | Description                                                               |
+| --------------- | -------- | ------------------------------------------------------------------------- |
+| `remote`        | Yes      | Git clone URL: HTTP(S), SSH, or a local path relative to the home root.   |
+| `defaultBranch` | No       | Branch to check out on the first clone. Defaults to the remote's default. |
 
 **Space**
 
@@ -65,6 +65,10 @@ team-home/
 | `spaces`   | No       | Subspaces, in the same format.              |
 
 Ultrahome rejects unknown fields and duplicate keys.
+
+`defaultBranch` used to be called `baseBranch`. Like `groups`, the old name
+of `spaces`, a config can still use it: Ultrahome reads it, `validate` and
+`setup` warn about it, and commands that edit the config rename it.
 
 ## Projects
 

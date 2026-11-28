@@ -101,6 +101,17 @@ function optional(object, key, fallback) {
   return Object.hasOwn(object, key) ? object[key] : fallback;
 }
 
+// Whether `value` can be a project's default branch. Git checks the rest of
+// the name when it clones.
+export function isBranchName(value) {
+  return (
+    typeof value === 'string' &&
+    value.trim() !== '' &&
+    !value.startsWith('-') &&
+    !value.includes('\0')
+  );
+}
+
 // Checks that the directory at `scope`, a path from the home root, can be a
 // space.
 export function checkSpaceName(scope) {
@@ -249,7 +260,7 @@ export function ancestors(scope) {
 
 // Keys that configs can still use under their old names, by old name.
 // Ultrahome reads both, and renames old keys whenever it edits the config.
-const RENAMED = { groups: 'spaces' };
+const RENAMED = { groups: 'spaces', baseBranch: 'defaultBranch' };
 
 // Edits the config's text like jsonEditor, after renaming its old keys.
 export function configEditor(source) {
@@ -272,7 +283,13 @@ export function configEditor(source) {
     for (const property of spaces.children) renameSpaces(property.children[1]);
   };
   const tree = parseTree(source);
-  if (tree?.type === 'object') renameSpaces(tree);
+  if (tree?.type === 'object') {
+    renameSpaces(tree);
+    const projects = findNodeAtLocation(tree, ['projects']);
+    if (projects?.type === 'object')
+      for (const property of projects.children)
+        rename(property.children[1], 'baseBranch');
+  }
   return jsonEditor(applyEdits(source, edits));
 }
 
@@ -366,21 +383,15 @@ export class Layout {
   // Every project is cloned at the home root, at its ID.
   register(key, spec) {
     name(key);
-    fields(spec, ['remote', 'baseBranch'], `project ${key}`);
+    const label = `project ${key}`;
+    fields(spec, ['remote', 'defaultBranch', 'baseBranch'], label);
     checkRemote(key, spec.remote);
-    const branch = spec.baseBranch;
-    if (
-      Object.hasOwn(spec, 'baseBranch') &&
-      (typeof branch !== 'string' ||
-        !branch.trim() ||
-        branch.startsWith('-') ||
-        branch.includes('\0'))
-    ) {
-      throw new Error(`Project ${key} has an invalid baseBranch`);
-    }
+    const branch = this.renamed(spec, 'defaultBranch', label);
+    if (branch !== undefined && !isBranchName(branch))
+      throw new Error(`Project ${key} has an invalid defaultBranch`);
     this.repos.set(key, {
-      ...spec,
       remote: cloneRemote(this.root, spec.remote),
+      ...(branch !== undefined && { defaultBranch: branch }),
     });
     this.addEntry('.', key);
   }
