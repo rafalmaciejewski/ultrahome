@@ -73,8 +73,20 @@ export function setDefaultBranch(root, here, branch) {
     const { project } = locate(layout, here);
     if (!project)
       throw new Error(
-        'Run default-branch from inside a project, to set the default branch of that project.',
+        'Run default-branch from inside a project, to set the default branch of that project. To set the default branch of every project, run npx ultrahome set-default-branches from the home root.',
       );
     return [project];
   });
+}
+
+// Sets the default branch of every project. It runs only from the home root,
+// since it changes every project's, whatever space it runs in.
+export function setDefaultBranches(root, here, branch) {
+  if (here !== '.')
+    throw new Error(
+      `Run npx ultrahome set-default-branches from the home root, ${root}. It sets the default branch of every project. To set one project's, run npx ultrahome default-branch inside it.`,
+    );
+  return setBranches(root, here, branch, 'set-default-branches', (layout) => [
+    ...layout.repos.keys(),
+  ]);
 }

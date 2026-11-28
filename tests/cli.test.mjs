@@ -19,6 +19,7 @@ test('CLI help works outside a home for the root and each command', () => {
     'pull',
     'checkout',
     'default-branch',
+    'set-default-branches',
     'validate',
   ]) {
     const help = invoke('help', command);
@@ -33,6 +34,7 @@ test('CLI help works outside a home for the root and each command', () => {
     'pull',
     'checkout',
     'default-branch',
+    'set-default-branches',
     'validate',
     'remove a',
   ])
