@@ -52,11 +52,14 @@ test('status, pull, and validate print their results as JSON', (t) => {
     conflicts: 0,
   });
   assert.equal(status.value.projects[1].branch, null);
-  // The home has no commits or remote yet, so it has nothing to fetch.
+  // The home has no commits or remote yet, so it has nothing to fetch. It's
+  // on the branch init chose, which needn't be Git's default, as the
+  // projects' is.
+  const homeBranch = git(home, 'branch', '--show-current');
   assert.deepEqual(status.value.home, {
     status: 'warning',
-    message: `${main}, no upstream, 5 untracked files`,
-    branch: main,
+    message: `${homeBranch}, no upstream, 5 untracked files`,
+    branch: homeBranch,
     commit: null,
     upstream: null,
     ahead: 0,

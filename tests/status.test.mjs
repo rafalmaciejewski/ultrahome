@@ -41,10 +41,15 @@ test('status shows each project that needs attention, and why', (t) => {
   ])
     assert.match(output, line);
   assert.match(output, /^! detached +detached at [0-9a-f]{7}$/m);
-  // The home has no commits yet.
+  // The home has no commits yet. It's on its own branch, which init chose,
+  // and Git's default can differ from that, as it does in the projects here.
+  const homeBranch = git(home, 'branch', '--show-current');
   assert.match(
     output,
-    new RegExp(`^! home +${main}, no upstream, \\d+ untracked files$`, 'm'),
+    new RegExp(
+      `^! home +${homeBranch}, no upstream, \\d+ untracked files$`,
+      'm',
+    ),
   );
   assert.match(
     output,
@@ -82,9 +87,10 @@ test('status shows the home last, except in a project or with --only', (t) => {
     '✔ The home and all 2 projects are clean and up to date',
   );
 
-  // A teammate pushes to the home. Fetching finds it.
+  // A teammate pushes to the home. Fetching finds it. The bare remote's HEAD
+  // follows Git's default branch, which needn't be the home's.
   const mate = path.join(base, 'mate');
-  git(base, 'clone', '-q', remote, mate);
+  git(base, 'clone', '-q', '--branch', main, remote, mate);
   fs.writeFileSync(path.join(mate, 'NOTES.md'), 'notes\n');
   commit(mate);
   git(mate, 'push', '-q');
