@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Command, InvalidArgumentError } from 'commander';
 import { add } from './add.mjs';
 import { checkout } from './checkout.mjs';
+import { completionScript } from './completion.mjs';
 import { fetch } from './fetch.mjs';
 import { setDefaultBranch, setDefaultBranches } from './default-branch.mjs';
 import { init } from './init.mjs';
@@ -259,6 +260,14 @@ program
 // A newer release that an earlier run found, told after the command's own
 // output.
 const latest = shouldCheck(version) ? checkForUpdate(version) : undefined;
+program
+  .command('completion')
+  .description('Print a completion script for bash, zsh, or fish')
+  .argument('<shell>', 'bash, zsh, or fish')
+  .action((shell) => {
+    process.stdout.write(completionScript(program, shell));
+  });
+
 try {
   if (process.argv.length === 2) program.outputHelp();
   else await program.parseAsync();

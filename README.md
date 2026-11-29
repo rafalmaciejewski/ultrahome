@@ -176,6 +176,7 @@ root, or on one space from that space's directory.
 | `default-branch [branch]`       | Set the current project's default branch                               |
 | `set-default-branches [branch]` | Set every project's default branch, from the home root                 |
 | `validate [--json]`             | Check the home without changing anything                               |
+| `completion <shell>`            | Print a completion script for bash, zsh, or fish                       |
 | `help [command]`                | Show help for the CLI or a command                                     |
 
 See [Commands](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/commands.md)

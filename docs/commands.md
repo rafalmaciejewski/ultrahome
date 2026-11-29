@@ -328,6 +328,33 @@ npx ultrahome --version
 `help` shows the commands, or the arguments of one command, as does `--help`
 (`-h`). `--version` (`-v`) prints the version of Ultrahome that runs.
 
+## completion
+
+```sh
+npx ultrahome completion <bash|zsh|fish>
+```
+
+Prints a script that completes Ultrahome's commands and options in your
+shell. Paths complete as files, which covers projects and spaces.
+
+Shells complete a command by its name, so define `ultrahome` as a function
+that runs `npx ultrahome`, and save the script once rather than running npx
+each time a shell starts. For zsh, after `compinit` in `~/.zshrc`:
+
+```sh
+npx ultrahome completion zsh > ~/.ultrahome-completion.zsh
+```
+
+```sh
+# ~/.zshrc
+ultrahome() { npx ultrahome "$@"; }
+source ~/.ultrahome-completion.zsh
+```
+
+Bash works the same way with `completion bash` and `~/.bashrc`. For fish,
+save the script as `~/.config/fish/completions/ultrahome.fish`, and define
+the function with `function ultrahome; npx ultrahome $argv; end`.
+
 ## JSON output
 
 `status`, `pull`, and `validate` take `--json`, for agents and scripts. They
