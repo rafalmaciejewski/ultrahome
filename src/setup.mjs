@@ -141,9 +141,11 @@ function writeIgnores(root, ignore, search) {
   atomic(path.join(root, '.ignore'), search);
 }
 
-// Connects the project at `entry`, which the layout just added, and says in
-// one line what that took.
-export async function connectProject(
+// Connects the project at `entry`, which the layout just added: clones it if
+// it's missing, and links it there if `entry` is in a space. Returns the
+// clone's result if it had to clone the project, whether it created the
+// link, and what else went wrong.
+export async function linkProject(
   { layout, state, conflicts, ignore, search },
   entry,
 ) {
@@ -165,20 +167,37 @@ export async function connectProject(
   const linked = connectLinks(root, link, state, available, conflicts, errors);
   syncAgentSettings(layout, state, spacesOf([entry]));
   syncGuard(root, state);
-  const clone = clones.get(target);
+  return { clone: clones.get(target), linked: linked.length > 0, errors };
+}
+
+// Reports a clone that `linkProject` couldn't make, and the other errors.
+// Returns the exit code, or undefined if nothing went wrong.
+export function linkFailure(target, { clone, errors }) {
   if (clone?.status === 'failed') {
     fail(`Couldn't clone ${target}`, clone.details || clone.text);
     report(errors);
     return 1;
   }
+  if (errors.length) return report(errors);
+}
+
+// Connects the project at `entry`, which `add` just added, and says in one
+// line what that took.
+export async function connectProject(home, entry) {
+  const target = home.layout.links.get(entry) ?? entry;
+  const result = await linkProject(home, entry);
+  const failure = linkFailure(target, result);
+  if (failure !== undefined) return failure;
   const space = path.dirname(entry);
+  const { clone, linked } = result;
   let summary;
-  if (clone && link.length)
+  if (clone && entry !== target)
     summary = `Cloned ${target} and linked it in ${space}`;
   else if (clone) summary = `Cloned ${target}`;
-  else if (linked.length) summary = `Linked ${target} in ${space}`;
-  else summary = `${target} is already in ${link.length ? space : 'the home'}`;
-  return report(errors, summary);
+  else if (linked) summary = `Linked ${target} in ${space}`;
+  else
+    summary = `${target} is already in ${entry === target ? 'the home' : space}`;
+  return report([], summary);
 }
 
 // Removes the link at `entry`, which the layout no longer has. For a checkout,

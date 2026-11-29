@@ -109,6 +109,30 @@ after you remove its last link. To remove a space, delete it from
 Ultrahome's entries in its Claude Code settings. Then delete what's left of
 its directory, such as its `AGENTS.md` and `CLAUDE.md`, and commit the change.
 
+## move
+
+```sh
+npx ultrahome move <path> <destination>
+```
+
+Moves the project at `<path>` into another space. The alias is `mv`. Like
+`add`, it takes paths from where you run it, so from inside a space, `move
+api ../other/` moves that space's `api` link into `other`.
+
+The destination is a space: one that's in the config or already a directory,
+such as `other`, or any space path that ends with a slash, such as
+`work/backend/`. `move` creates a space that isn't there yet, with its
+parents. A destination can also end with the project's ID, such as
+`work/backend/api`. Spaces link projects under their IDs, so `move` can't
+rename a project.
+
+Every checkout stays at the home root, so `move` only changes links. For a
+link in a space, it moves the link and updates both spaces' Claude Code
+settings. For a project at the home root, it links the project in the
+destination. Moving a link to the home root, such as with `move team/api .`
+from the root, removes the link. `move` moves one project at a time and
+doesn't move spaces.
+
 ## setup
 
 ```sh

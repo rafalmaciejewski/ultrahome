@@ -126,6 +126,13 @@ npx ultrahome remove storefront
 Ultrahome never deletes a checkout. After you remove a project, it tells you
 how to delete the folder once you've saved anything you need from it.
 
+To move a project into another space, run `move` (or `mv`). It creates the
+space if it isn't there yet:
+
+```sh
+npx ultrahome move checkout/storefront web/shop/
+```
+
 Commit the home and push it. Its `.gitignore` keeps checkouts, links, and
 local settings and state out of Git, so teammates get the same workspace
 with `npx ultrahome setup`. You decide whether to commit the Claude Code
@@ -155,6 +162,7 @@ space's directory.
 | `init [dir]`                    | Create a home                                                          |
 | `add <source> [path]`           | Add a project, such as `payments`, `checkout/`, or `checkout/payments` |
 | `remove <path>`                 | Remove a space link, or a project from the home (alias `rm`)           |
+| `move <path> <destination>`     | Move a project into another space, creating it if needed (alias `mv`)  |
 | `setup`                         | Clone projects, create links and agent files, and validate             |
 | `pull [--force]`                | Pull every project in the home or the current space                    |
 | `checkout [--force]`            | Switch those projects to their default branches                        |

@@ -8,6 +8,7 @@ import { setDefaultBranch, setDefaultBranches } from './default-branch.mjs';
 import { init } from './init.mjs';
 import { findConfig } from './config.mjs';
 import { stat } from './filesystem.mjs';
+import { move } from './move.mjs';
 import { remove } from './remove.mjs';
 import { pull } from './pull.mjs';
 import { marked } from './report.mjs';
@@ -93,6 +94,28 @@ program
   .action(async (projectPath) => {
     const home = findHome();
     process.exitCode = await remove(home.root, fromRoot(home, projectPath));
+  });
+
+program
+  .command('move')
+  .alias('mv')
+  .description(
+    'Move a project into another space, which it creates if needed (its checkout stays at the home root)',
+  )
+  .argument(
+    '<path>',
+    'Project path relative to the current directory (e.g. team/api)',
+  )
+  .argument(
+    '<destination>',
+    'Where it goes, relative to the current directory: a space (e.g. other or other/), a new space with a trailing slash (e.g. new/), or a space and the project ID (e.g. new/api)',
+  )
+  .action(async (projectPath, destination) => {
+    const home = findHome();
+    // A trailing slash marks a space, as it does for add.
+    const to =
+      fromRoot(home, destination) + (destination.endsWith('/') ? '/' : '');
+    process.exitCode = await move(home.root, fromRoot(home, projectPath), to);
   });
 
 program
