@@ -18,14 +18,18 @@ function pulled(checkout, before, force) {
     return failed(
       'pulled, but your uncommitted changes conflict with what came in. Resolve the conflicts. Git also kept the changes in its stash.',
     );
-  if (head(checkout) === before) return done('already up to date');
+  if (head(checkout) === before)
+    return { ...done('already up to date'), data: { commits: 0 } };
   const range = before ? `${before}..@{upstream}` : '@{upstream}';
   const count = Number(
     git(checkout, ['rev-list', '--count', range], false).stdout.trim(),
   );
-  return done(
-    count ? `pulled ${count} commit${count === 1 ? '' : 's'}` : 'updated',
-  );
+  return {
+    ...done(
+      count ? `pulled ${count} commit${count === 1 ? '' : 's'}` : 'updated',
+    ),
+    data: { commits: count },
+  };
 }
 
 // Pulls the current branch of each project from its upstream branch, with
@@ -33,9 +37,10 @@ function pulled(checkout, before, force) {
 // uncommitted changes, unless `force` is set: then Git stashes the changes,
 // pulls, and applies them again. If they conflict, Git leaves the conflicts
 // in the checkout and keeps the changes stashed.
-export function pull(root, here, { force = false } = {}) {
+export function pull(root, here, { force = false, json = false } = {}) {
   const args = force ? ['pull', '--autostash'] : ['pull'];
   return eachProject(root, here, {
+    json,
     verb: 'Pulling',
     past: 'Pulled',
     idle: 'Connecting',

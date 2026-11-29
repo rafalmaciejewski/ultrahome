@@ -168,14 +168,14 @@ root, or on one space from that space's directory.
 | `remove <path>`                 | Remove a space link, or a project from the home (alias `rm`)           |
 | `move <path> <destination>`     | Move a project into another space, creating it if needed (alias `mv`)  |
 | `setup`                         | Clone projects, create links and agent files, and validate             |
-| `status [--fetch]`              | Show each project's branch and changes, in the home or current space   |
+| `status [--fetch] [--json]`     | Show each project's branch and changes, in the home or current space   |
 | `fetch`                         | Fetch those projects without changing their branches                   |
-| `pull [--force]`                | Pull every project in the home or the current space                    |
+| `pull [--force] [--json]`       | Pull every project in the home or the current space                    |
 | `run <command...>`              | Run a command in each of those projects, several at once               |
 | `checkout [--force] [--fetch]`  | Switch those projects to their default branches                        |
 | `default-branch [branch]`       | Set the current project's default branch                               |
 | `set-default-branches [branch]` | Set every project's default branch, from the home root                 |
-| `validate`                      | Check the home without changing anything                               |
+| `validate [--json]`             | Check the home without changing anything                               |
 | `help [command]`                | Show help for the CLI or a command                                     |
 
 See [Commands](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/commands.md)

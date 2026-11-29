@@ -12,7 +12,9 @@ const SHOW_CURSOR = '\x1b[?25h';
 // running projects under an overall bar. Elsewhere, such as in CI or a log,
 // it only prints each result. Either way, it prints the result of each
 // project as it finishes, unless `rows` is off.
+// With `quiet` set, it shows nothing, for a command that prints JSON.
 export function progress(ids, options, stream = process.stdout) {
+  if (options.quiet) return { start() {}, update() {}, finish() {}, stop() {} };
   return stream.isTTY && process.env.TERM !== 'dumb'
     ? new LiveProgress(ids, options, stream)
     : new LineProgress(ids, options, stream);

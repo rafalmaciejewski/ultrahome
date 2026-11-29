@@ -146,6 +146,7 @@ program
     'Show the branch and changes of every project in the current space (the whole home from its root), or of the current project',
   )
   .option('--fetch', 'Fetch each project first')
+  .option('--json', 'Print the results as JSON')
   .action(async (options) => {
     const { root, here } = findHome();
     process.exitCode = await status(root, here, options);
@@ -170,9 +171,10 @@ program
     '-f, --force',
     'Pull projects with uncommitted changes too: Git stashes the changes and applies them again',
   )
-  .action(async ({ force }) => {
+  .option('--json', 'Print the results as JSON')
+  .action(async (options) => {
     const { root, here } = findHome();
-    process.exitCode = await pull(root, here, { force });
+    process.exitCode = await pull(root, here, options);
   });
 
 program
@@ -248,9 +250,10 @@ program
   .description(
     'Check the current space (the whole home from its root) and its checkouts',
   )
-  .action(() => {
+  .option('--json', 'Print the result as JSON')
+  .action((options) => {
     const { root, here } = findHome();
-    process.exitCode = validate(root, here);
+    process.exitCode = validate(root, here, options);
   });
 
 // A newer release that an earlier run found, told after the command's own

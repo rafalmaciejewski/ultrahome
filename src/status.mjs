@@ -51,7 +51,7 @@ export function describe(info) {
   // A detached HEAD needs attention as much as anything after the branch.
   const attention = !info.branch || parts.length > 1;
   const result = done(parts.join(', '));
-  return { ...result, status: attention ? 'warning' : 'done', info };
+  return { ...result, status: attention ? 'warning' : 'done', data: info };
 }
 
 // Sums up the projects' states. Returns 1 when some couldn't be checked.
@@ -80,8 +80,9 @@ async function readStatus(checkout, run) {
 // Shows each project's branch, how it compares to its upstream branch as of
 // the last fetch, or a new one if `fetch` is set, and its uncommitted
 // changes, several projects at once.
-export function status(root, here, { fetch = false } = {}) {
+export function status(root, here, { fetch = false, json = false } = {}) {
   return eachProject(root, here, {
+    json,
     verb: fetch ? 'Fetching' : 'Checking',
     idle: fetch ? 'Connecting' : undefined,
     stopped: 'Stopped checking projects.',

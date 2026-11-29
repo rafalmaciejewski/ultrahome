@@ -88,3 +88,10 @@ From the home root, a search covers every project once. In a space, the
 projects are symbolic links, which ripgrep follows only with `--follow` or
 when you name the project's path. The `AGENTS.md` that `init` writes tells
 agents this.
+
+## Reading the workspace's state
+
+An agent can run `npx ultrahome status --json` to see each project's branch,
+how far it is from its upstream branch, and its uncommitted changes, without
+parsing lines meant for people. `pull --json` and `validate --json` work the
+same way. See [JSON output](commands.md#json-output).

@@ -130,11 +130,11 @@ function gitInBackground(cwd, args, { env, update, running }) {
 //
 // In a terminal, items whose Git failed because it needed to ask for
 // something run again one at a time through `retry(item)`, which can use the
-// terminal. A signal stops the work, and the error says so with `stopped`.
+// terminal. With `quiet` set, nothing shows and nothing runs again. A signal stops the work, and the error says so with `stopped`.
 // Returns each item's result by ID.
 export async function runTasks(
   items,
-  { verb, idle, rows = true, jobs = CONCURRENCY, stopped, task, retry },
+  { verb, idle, rows = true, quiet, jobs = CONCURRENCY, stopped, task, retry },
 ) {
   const results = new Map();
   if (!items.length) return results;
@@ -157,8 +157,9 @@ export async function runTasks(
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
   for (const signal of signals) process.on(signal, stop);
   const ids = items.map(({ id }) => id);
-  const shown = progress(ids, { verb, idle, rows });
-  const canRetry = retry && process.stdin.isTTY;
+  const shown = progress(ids, { verb, idle, rows, quiet });
+  // Without output to watch, no one answers a prompt either.
+  const canRetry = retry && !quiet && process.stdin.isTTY;
   const queue = [...items];
   const worker = async () => {
     for (let item; !signaled && (item = queue.shift());) {

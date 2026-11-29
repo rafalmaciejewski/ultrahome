@@ -27,10 +27,14 @@ function projectsFrom(layout, here) {
 // its `checkout` path and `spec`, and `gitHere`, the Git command for the
 // checkout, for messages. A project that isn't cloned yet, or whose path
 // holds something else, fails without running the step.
+//
+// With `json` set, it prints each project's result as JSON instead, in the
+// config's order, and returns the same exit code: 1 when a project was
+// skipped or failed.
 export async function eachProject(
   root,
   here,
-  { past, summary, task, ...options },
+  { past, summary, json, task, ...options },
 ) {
   const { layout, conflicts } = inspectHome(root);
   const items = projectsFrom(layout, here).map((id) => ({
@@ -40,11 +44,13 @@ export async function eachProject(
     gitHere: gitIn(here, id),
   }));
   if (!items.length) {
-    note('No projects here');
+    if (json) printJson({ ok: true, projects: [] });
+    else note('No projects here');
     return 0;
   }
   const results = await runTasks(items, {
     ...options,
+    quiet: json,
     task(item, ...context) {
       if (conflicts.has(item.id)) return failed(conflicts.get(item.id));
       if (!stat(item.checkout)?.isDirectory())
@@ -52,5 +58,34 @@ export async function eachProject(
       return task(item, ...context);
     },
   });
+  if (json) return projectsJson(items, results);
   return summary ? summary(results) : summarize(results, past);
+}
+
+function printJson(value) {
+  process.stdout.write(JSON.stringify(value, null, 2) + '\n');
+}
+
+// Prints `results` as JSON, in the order of `items`, and returns the exit
+// code.
+function projectsJson(items, results) {
+  const projects = items.map(({ id }) => {
+    const { status, text, details, output, data } = results.get(id);
+    return {
+      id,
+      status,
+      message: text,
+      ...(details && { details }),
+      ...(output !== undefined && { output }),
+      // Fields it doesn't know, such as a detached HEAD's branch, are null.
+      ...Object.fromEntries(
+        Object.entries(data ?? {}).map(([key, value]) => [key, value ?? null]),
+      ),
+    };
+  });
+  const ok = projects.every(({ status }) =>
+    ['done', 'warning'].includes(status),
+  );
+  printJson({ ok, projects });
+  return ok ? 0 : 1;
 }

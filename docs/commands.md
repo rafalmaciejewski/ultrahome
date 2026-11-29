@@ -328,6 +328,25 @@ npx ultrahome --version
 `help` shows the commands, or the arguments of one command, as does `--help`
 (`-h`). `--version` (`-v`) prints the version of Ultrahome that runs.
 
+## JSON output
+
+`status`, `pull`, and `validate` take `--json`, for agents and scripts. They
+then print only JSON, without progress, and exit as they would otherwise.
+
+`status` and `pull` print `{ "ok": ..., "projects": [...] }`, with the
+projects in the config's order. Each has its `id`, a `status` (`done`,
+`warning`, `skipped`, or `failed`), the `message` its line would show, and
+any `details`, such as Git's error. `status` adds `branch`, `commit`,
+`upstream`, `ahead`, `behind`, `changed`, `untracked`, and `conflicts`, with
+`null` for what doesn't apply, such as the branch of a detached `HEAD`.
+`pull` adds `commits`, how many it pulled. `ok` is false when a project was
+skipped or failed.
+
+`validate` prints `{ "ok": ..., "issues": [...], "warnings": [...] }`.
+
+A command that can't start, such as one run outside a home, still prints its
+error as text, to standard error.
+
 ## Updates
 
 Once a day at most, Ultrahome asks the npm registry for its latest version,

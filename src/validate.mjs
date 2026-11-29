@@ -18,7 +18,10 @@ import { exposedPaths } from './ignore.mjs';
 import { instructionIssues } from './instructions.mjs';
 import { report, warn } from './report.mjs';
 
-export function validationIssues(root, scope = '.') {
+// The problems with the home, or with the space `scope`, that setup can fix
+// or that need the user. It passes warnings, which don't fail validation,
+// to `warning`.
+export function validationIssues(root, scope = '.', warning = warn) {
   const { layout, state, conflicts, ignore, search } = inspectHome(root);
   const { project } = locate(layout, scope);
   if (project)
@@ -27,7 +30,7 @@ export function validationIssues(root, scope = '.') {
     );
   const { within, links, repos, spaces } = scopedLayout(layout, scope);
   const issues = [];
-  for (const warning of oldNameWarnings(layout)) warn(warning);
+  for (const text of oldNameWarnings(layout)) warning(text);
   for (const [entry, conflict] of conflicts) {
     if (repos.has(entry) || links.has(entry)) issues.push(conflict);
   }
@@ -35,7 +38,7 @@ export function validationIssues(root, scope = '.') {
   // setup can't install it, or the user chose a worktree base that bypasses
   // it, so it doesn't fail validation.
   for (const check of [checkGuard(root, state), checkWorktreeBase(root)]) {
-    if (check.warning) warn(check.warning);
+    if (check.warning) warning(check.warning);
     if (check.issue) issues.push(check.issue);
   }
   const ignoreFile = path.join(root, '.gitignore');
@@ -49,7 +52,7 @@ export function validationIssues(root, scope = '.') {
     );
   }
   const instructions = instructionIssues(root, ['.', ...spaces]);
-  for (const warning of instructions.warnings) warn(warning);
+  for (const text of instructions.warnings) warning(text);
   issues.push(...instructions.issues);
   issues.push(...agentSettingsIssues(layout, spaces));
   for (const entry of exposedPaths(root, ignoredPaths(layout, state))) {
@@ -79,7 +82,7 @@ export function validationIssues(root, scope = '.') {
   }
   // A dropped checkout that's still there isn't a problem setup can fix.
   const kept = keptCheckouts(layout, state, within);
-  for (const entry of kept) warn(keptMessage(entry));
+  for (const entry of kept) warning(keptMessage(entry));
   for (const [recorded, desired] of [
     [state.repos, layout.repos],
     [state.links, layout.links],
@@ -92,7 +95,18 @@ export function validationIssues(root, scope = '.') {
   return issues;
 }
 
-export function validate(root, scope = '.') {
+// Checks the home, or the space `scope`. With `json` set, it prints
+// `{ ok, issues, warnings }` instead.
+export function validate(root, scope = '.', { json = false } = {}) {
+  if (json) {
+    const warnings = [];
+    const issues = validationIssues(root, scope, (text) => warnings.push(text));
+    const ok = !issues.length;
+    process.stdout.write(
+      JSON.stringify({ ok, issues, warnings }, null, 2) + '\n',
+    );
+    return ok ? 0 : 1;
+  }
   const where = scope === '.' ? '' : ` in ${scope}`;
   return report(validationIssues(root, scope), `No problems found${where}`);
 }
