@@ -1,0 +1,46 @@
+id = "ultrahome"
+name = "Ultrahome"
+version = "1.0.0"
+min_herdr_version = "0.9.5"
+description = "Names spaces after where they are in an Ultrahome home, trims their branch details, and adds a menu of Ultrahome commands."
+platforms = ["linux", "macos"]
+
+# The poller keeps names and tokens up to date. Startup starts it, and every
+# hook below starts it again if it has stopped.
+[[startup]]
+command = ["node", "hook.mjs"]
+
+[[events]]
+on = "workspace.created"
+command = ["node", "hook.mjs"]
+
+[[events]]
+on = "workspace.focused"
+command = ["node", "hook.mjs"]
+
+[[events]]
+on = "tab.focused"
+command = ["node", "hook.mjs"]
+
+[[events]]
+on = "pane.created"
+command = ["node", "hook.mjs"]
+
+[[events]]
+on = "pane.focused"
+command = ["node", "hook.mjs"]
+
+# Bind it to a key: type = "plugin_action", command = "ultrahome.menu".
+[[actions]]
+id = "menu"
+title = "Ultrahome menu"
+contexts = ["workspace"]
+command = ["node", "open-menu.mjs"]
+
+[[panes]]
+id = "menu"
+title = "Ultrahome"
+placement = "popup"
+width = 72
+height = 24
+command = ["node", "menu.mjs"]
