@@ -15,7 +15,7 @@ import {
 } from './preflight.mjs';
 import { saveState, withLock } from './state.mjs';
 import { checkedIgnore } from './ignore.mjs';
-import { syncInstructions } from './instructions.mjs';
+import { syncInstructions, updateHomeInstructions } from './instructions.mjs';
 import { report } from './report.mjs';
 import { validationIssues } from './validate.mjs';
 
@@ -173,6 +173,7 @@ async function applySetup({ layout, state, conflicts, ignore, search }) {
   writeIgnores(root, ignore, search);
   for (const space of spaces)
     fs.mkdirSync(path.join(root, space), { recursive: true });
+  updateHomeInstructions(root);
   for (const file of syncInstructions(root, spaces))
     console.log(`Added ${file} so Claude Code reads AGENTS.md`);
   // Before removals, while state still lists dropped checkouts and spaces.

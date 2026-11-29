@@ -19,7 +19,9 @@ it, and the ignore files. A new repository starts on `main`, or on the branch
 that Git's `init.defaultBranch` names. Like `setup`, it also installs the
 fetch guard and sets the home's local `.claude/settings.local.json`. See
 [Security](security.md).
-Running it again in an existing home keeps its config and `AGENTS.md`.
+Running it again in an existing home keeps its config and `AGENTS.md`, unless
+that `AGENTS.md` is still the unedited one from an earlier version, which it
+updates like `setup` does.
 
 To start from a layout you already have, write it to `.ultrahome.json` in the
 [config format](config.md) and run `setup`.
@@ -121,6 +123,8 @@ Brings the whole home in line with `.ultrahome.json`:
 - Updates the managed blocks in `.gitignore` and `.ignore`.
 - Adds a `CLAUDE.md` link beside each `AGENTS.md`, and writes each space's
   `.claude/settings.json`. See [Working with agents](agents.md).
+- Updates the home's `AGENTS.md` if it's still the unedited one that an
+  earlier version wrote, such as the 1.0.x one that calls spaces groups.
 - Installs the fetch guard, and sets the home's local
   `.claude/settings.local.json` so Claude Code creates worktrees without
   fetching past it. See [Security](security.md).

@@ -87,3 +87,26 @@ test('setup links a CLAUDE.md to each AGENTS.md so Claude Code reads it', (t) =>
   command('setup', { dir: joined });
   assert.equal(git(joined, 'status', '--short'), '');
 });
+
+test('init and setup replace the AGENTS.md that 1.0.x wrote, but not an edited one', (t) => {
+  const { home, read, command } = fixture(t);
+  const file = path.join(home, 'AGENTS.md');
+  const current = read('', 'AGENTS.md');
+  // 1.0.x wrote the same text, with groups for spaces.
+  const old = current.replaceAll('space', 'group');
+  assert.notEqual(old, current);
+  const updated = /Updated AGENTS\.md, which held an earlier Ultrahome's text/;
+
+  fs.writeFileSync(file, old);
+  assert.match(command('setup'), updated);
+  assert.equal(read('', 'AGENTS.md'), current);
+
+  fs.writeFileSync(file, old);
+  assert.match(command('init'), updated);
+  assert.equal(read('', 'AGENTS.md'), current);
+
+  const edited = `${old}\nOur own notes.\n`;
+  fs.writeFileSync(file, edited);
+  assert.doesNotMatch(command('setup'), /AGENTS\.md/);
+  assert.equal(read('', 'AGENTS.md'), edited);
+});

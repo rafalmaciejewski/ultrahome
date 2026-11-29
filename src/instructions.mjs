@@ -1,6 +1,50 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
-import { pathInHome, stat } from './filesystem.mjs';
+import { atomic, pathInHome, stat } from './filesystem.mjs';
+
+// The AGENTS.md that init writes at the home root.
+export const HOME_INSTRUCTIONS = `# Home repo
+
+This repo collects Git projects and organizes them into spaces. A space is a
+directory of links to the projects that one area of work needs.
+
+- For work in one area, open its space and read the space's AGENTS.md first.
+- Each project is its own Git repository. Run Git commands inside the
+  project, not from this repo, and follow the project's own instructions there.
+- A space's projects are symbolic links. If a search from a space finds
+  nothing, follow links (\`rg --follow\`) or search the project's path.
+- Run \`npx ultrahome setup\` from this repo's root to connect projects and
+  validate the home.
+`;
+
+// What earlier versions wrote there, word for word. When the text above
+// changes, add the previous one here. 1.0.x called spaces groups, so agents
+// in a home it created read about groups until the file is replaced.
+const OLD_HOME_INSTRUCTIONS = [
+  `# Home repo
+
+This repo collects Git projects and organizes them into groups. A group is a
+directory of links to the projects that one area of work needs.
+
+- For work in one area, open its group and read the group's AGENTS.md first.
+- Each project is its own Git repository. Run Git commands inside the
+  project, not from this repo, and follow the project's own instructions there.
+- A group's projects are symbolic links. If a search from a group finds
+  nothing, follow links (\`rg --follow\`) or search the project's path.
+- Run \`npx ultrahome setup\` from this repo's root to connect projects and
+  validate the home.
+`,
+];
+
+// Replaces the home's AGENTS.md only if it still holds what an earlier
+// version wrote, so no one's own guidance is lost.
+export function updateHomeInstructions(root) {
+  const file = path.join(root, 'AGENTS.md');
+  if (!stat(file)?.isFile()) return;
+  if (!OLD_HOME_INSTRUCTIONS.includes(fs.readFileSync(file, 'utf8'))) return;
+  atomic(file, HOME_INSTRUCTIONS);
+  console.log("Updated AGENTS.md, which held an earlier Ultrahome's text");
+}
 
 // Claude Code reads AGENTS.md only while no CLAUDE.md exists in the working
 // directory or above it, and some sessions read CLAUDE.md only. So one
