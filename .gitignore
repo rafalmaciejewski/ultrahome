@@ -1,2 +1,5 @@
 /node_modules/
 .idea/
+# Written by herdr-app check, for editors
+/herdr/app/mods/*/gpui-kit.d.ts
+/herdr/app/mods/*/jsconfig.json

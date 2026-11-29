@@ -6,5 +6,9 @@
   "tabWidth": 2,
   "useTabs": false,
   "singleQuote": true,
-  "ignorePatterns": ["npm-shrinkwrap.json"]
+  "ignorePatterns": [
+    "npm-shrinkwrap.json",
+    "herdr/app/mods/ultrahome/spaces.js",
+    "herdr/app/layouts/ultrahome.json"
+  ]
 }
