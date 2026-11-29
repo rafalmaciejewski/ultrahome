@@ -179,6 +179,7 @@ take `--only <ids>` to work on some of those projects, such as
 | `set-default-branches [branch]`     | Set every project's default branch, from the home root                 |
 | `validate [--json]`                 | Check the home without changing anything                               |
 | `worktree add\|list\|remove\|prune` | Manage worktrees of a space, which `claude --worktree` also creates    |
+| `herdr install\|uninstall`          | Name herdr's spaces after the home's, and add Ultrahome to their menu  |
 | `completion <shell>`                | Print a completion script for bash, zsh, or fish                       |
 | `help [command]`                    | Show help for the CLI or a command                                     |
 
@@ -204,6 +205,14 @@ Start your agent in a space, a project, or the home root.
 
 See [Working with agents](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/agents.md)
 for how this works.
+
+## herdr
+
+If you run your agents in [herdr](https://herdr.dev), `npx ultrahome herdr
+install` names each herdr space after where it is in the home, such as
+`checkout` or `payments`, rather than after the home's repo. It adds
+Ultrahome's commands to the space's menu, too. See
+[herdr](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/herdr.md).
 
 ## Security
 

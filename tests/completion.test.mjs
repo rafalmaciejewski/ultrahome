@@ -40,7 +40,8 @@ test('bash completes commands, aliases, and options', () => {
   // A command's own commands, but not hidden ones.
   assert.deepEqual(bashComplete('ultrahome worktree r'), ['remove', 'rm']);
   assert.deepEqual(bashComplete('ultrahome wo'), ['worktree']);
-  assert.deepEqual(bashComplete('ultrahome h'), ['help']);
+  assert.deepEqual(bashComplete('ultrahome hel'), ['help']);
+  assert.deepEqual(bashComplete('ultrahome herdr i'), ['install']);
 });
 
 test('zsh completion registers itself', { skip: !has('zsh') }, () => {

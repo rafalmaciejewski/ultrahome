@@ -27,6 +27,10 @@
   },
   "files": [
     "src/",
+    "herdr/",
+    "!herdr/app/preview.png",
+    "!herdr/app/mods/*/gpui-kit.d.ts",
+    "!herdr/app/mods/*/jsconfig.json",
     "npm-shrinkwrap.json"
   ],
   "os": [

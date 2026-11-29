@@ -354,6 +354,20 @@ files, and says why it kept the others. Claude Code runs the same steps
 through the hooks that `setup` adds. See
 [Parallel sessions](agents.md#parallel-sessions).
 
+## herdr
+
+```sh
+npx ultrahome herdr install [--app] [--tui]
+npx ultrahome herdr uninstall [--app] [--tui]
+```
+
+`herdr install` installs Ultrahome's mod for the Herdr app and its plugin
+for herdr, the terminal app, for each one that's on this machine. They name
+herdr's spaces after where they are in a home, and add Ultrahome's commands
+to each space's menu. `--app` or `--tui` installs just one, and fails if it
+isn't there. `herdr uninstall` removes them. It runs anywhere, not just in a
+home. See [herdr](herdr.md).
+
 ## completion
 
 ```sh

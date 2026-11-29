@@ -6,6 +6,12 @@ import { add } from './add.mjs';
 import { checkout } from './checkout.mjs';
 import { completionScript } from './completion.mjs';
 import { fetch } from './fetch.mjs';
+import {
+  installApp,
+  installTui,
+  uninstallApp,
+  uninstallTui,
+} from './herdr.mjs';
 import { setDefaultBranch, setDefaultBranches } from './default-branch.mjs';
 import { init } from './init.mjs';
 import { move } from './move.mjs';
@@ -349,6 +355,60 @@ worktree
 program.command('worktree-hook', { hidden: true }).action(() => {
   process.exitCode = worktreeHook(JSON.parse(readFileSync(0, 'utf8')));
 });
+
+// Prints each step's result with its details below, and returns the exit
+// code: 1 when a step failed, or when `required` and a step was skipped.
+function printSteps(steps, required) {
+  for (const { status, text, details } of steps) {
+    console.log(marked(status, text));
+    if (details) for (const line of details.split('\n')) note(line);
+  }
+  return steps.some(
+    ({ status }) => status === 'failed' || (required && status === 'skipped'),
+  )
+    ? 1
+    : 0;
+}
+
+const herdr = program
+  .command('herdr')
+  .description(
+    'Set up Ultrahome in the Herdr app and in herdr, the terminal app',
+  );
+
+herdr
+  .command('install')
+  .description(
+    "Install Ultrahome's mod for the Herdr app and its plugin for herdr, for each one that's installed",
+  )
+  .option('--app', 'Only the Herdr app')
+  .option('--tui', 'Only herdr, the terminal app')
+  .action(({ app, tui }) => {
+    const both = !app && !tui;
+    const steps = [
+      ...(both || app ? [installApp()] : []),
+      ...(both || tui ? [installTui()] : []),
+    ];
+    process.exitCode = printSteps(steps, !both);
+    if (both && steps.every(({ status }) => status === 'skipped'))
+      process.exitCode = report(['Neither the Herdr app nor herdr is here']);
+  });
+
+herdr
+  .command('uninstall')
+  .description('Remove what herdr install added')
+  .option('--app', 'Only the Herdr app')
+  .option('--tui', 'Only herdr, the terminal app')
+  .action(({ app, tui }) => {
+    const both = !app && !tui;
+    const steps = [
+      ...(both || app ? [uninstallApp()] : []),
+      ...(both || tui ? [uninstallTui()] : []),
+    ];
+    process.exitCode = printSteps(steps, false);
+    if (steps.some(({ status }) => status === 'done'))
+      note('Spaces keep the names Ultrahome gave them until you rename them');
+  });
 
 program
   .command('completion')
