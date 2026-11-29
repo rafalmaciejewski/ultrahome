@@ -433,3 +433,24 @@ test('add with a path that ends in a slash adds the project to that space', (t) 
   );
   command('validate');
 });
+
+test('add leaves the home as it was when it cannot clone the project', (t) => {
+  const { home, base, read, ultrahome, command } = fixture(t);
+  const before = ['.ultrahome.json', '.gitignore', '.ignore'].map((file) =>
+    read('', file),
+  );
+  const missing = path.join(base, 'missing');
+  const output = ultrahome(['add', missing, 'team/'], { failure: true });
+  assert.match(
+    output,
+    /^✖ Couldn't clone missing, so \.ultrahome\.json stays as it was\n {4}fatal: /,
+  );
+  assert.deepEqual(
+    ['.ultrahome.json', '.gitignore', '.ignore'].map((file) => read('', file)),
+    before,
+  );
+  assert(!fs.existsSync(path.join(home, 'team/.claude')));
+  assert(!fs.existsSync(path.join(home, 'missing')));
+  command('validate');
+  command('setup');
+});

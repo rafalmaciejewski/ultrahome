@@ -33,7 +33,9 @@ npx ultrahome add <source> [path]
 ```
 
 Adds a project to `.ultrahome.json` and clones it. Every project is cloned
-once, at the home root, under its ID.
+once, at the home root, under its ID. If the clone fails, `add` leaves
+`.ultrahome.json` as it was, so you can fix the URL or your access and run
+it again.
 
 `[path]` is where the project goes. Its last part is the name, and any parts
 before it are spaces:

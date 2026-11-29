@@ -14,7 +14,7 @@ import {
 } from './config.mjs';
 import { atomic } from './filesystem.mjs';
 import { inspectHome } from './preflight.mjs';
-import { connectProject } from './setup.mjs';
+import { connectProject, restoreConfig } from './setup.mjs';
 import { withLock } from './state.mjs';
 
 // `add` takes a local path relative to where it runs. Configs store it
@@ -116,6 +116,10 @@ export function add(root, source, projectPath, cwd = root) {
       home.conflicts.get(home.layout.links.get(entry));
     if (conflict) throw new Error(conflict);
     atomic(current.file, updated);
-    return connectProject(home, entry);
+    // A project that can't be cloned leaves the config as it was, so setup
+    // and validate don't keep failing on it.
+    return connectProject(home, entry, () =>
+      restoreConfig(root, current.file, current.source),
+    );
   });
 }

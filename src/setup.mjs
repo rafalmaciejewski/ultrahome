@@ -7,7 +7,7 @@ import {
   syncWorktreeBase,
 } from './agents.mjs';
 import { cloneProjects } from './clone.mjs';
-import { META } from './config.mjs';
+import { CONFIG, META } from './config.mjs';
 import { atomic, stat, temporary } from './filesystem.mjs';
 import { syncGuard } from './guard.mjs';
 import {
@@ -163,18 +163,33 @@ export async function linkProject(
     errors,
     false,
   );
+  const clone = clones.get(target);
+  // Without its checkout, the project gets no link or settings, and the
+  // caller can put the config back.
+  if (clone?.status === 'failed') return { clone, linked: false, errors };
   const link = entry === target ? [] : [[entry, target]];
   const linked = connectLinks(root, link, state, available, conflicts, errors);
   syncAgentSettings(layout, state, spacesOf([entry]));
   syncGuard(root, state);
-  return { clone: clones.get(target), linked: linked.length > 0, errors };
+  return { clone, linked: linked.length > 0, errors };
 }
 
-// Reports a clone that `linkProject` couldn't make, and the other errors.
-// Returns the exit code, or undefined if nothing went wrong.
-export function linkFailure(target, { clone, errors }) {
+// Puts back `source`, the config's text before a change that couldn't be
+// finished, and the ignore rules that go with it.
+export function restoreConfig(root, file, source) {
+  atomic(file, source);
+  const { ignore, search } = inspectHome(root);
+  writeIgnores(root, ignore, search);
+}
+
+// Reports a clone that `linkProject` couldn't make, after calling `undo` to
+// put the config back, and the other errors. Returns the exit code, or
+// undefined if nothing went wrong.
+export function linkFailure(target, { clone, errors }, undo) {
   if (clone?.status === 'failed') {
-    fail(`Couldn't clone ${target}`, clone.details || clone.text);
+    undo?.();
+    const kept = undo ? `, so ${CONFIG} stays as it was` : '';
+    fail(`Couldn't clone ${target}${kept}`, clone.details || clone.text);
     report(errors);
     return 1;
   }
@@ -182,11 +197,11 @@ export function linkFailure(target, { clone, errors }) {
 }
 
 // Connects the project at `entry`, which `add` just added, and says in one
-// line what that took.
-export async function connectProject(home, entry) {
+// line what that took. If the clone fails, `undo` puts the config back.
+export async function connectProject(home, entry, undo) {
   const target = home.layout.links.get(entry) ?? entry;
   const result = await linkProject(home, entry);
-  const failure = linkFailure(target, result);
+  const failure = linkFailure(target, result, undo);
   if (failure !== undefined) return failure;
   const space = path.dirname(entry);
   const { clone, linked } = result;

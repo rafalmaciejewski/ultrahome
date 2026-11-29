@@ -9,7 +9,12 @@ import {
 import { atomic, stat } from './filesystem.mjs';
 import { inspectHome } from './preflight.mjs';
 import { report } from './report.mjs';
-import { disconnectProject, linkFailure, linkProject } from './setup.mjs';
+import {
+  disconnectProject,
+  linkFailure,
+  linkProject,
+  restoreConfig,
+} from './setup.mjs';
 import { withLock } from './state.mjs';
 
 const where = (space) => (space === '.' ? 'the home root' : space);
@@ -93,7 +98,9 @@ export function move(root, source, destination) {
     // The new link comes first, so that removing the old one leaves the
     // ignore rules up to date.
     if (to !== '.') {
-      const failure = linkFailure(project, await linkProject(home, target));
+      const undo = () => restoreConfig(root, current.file, current.source);
+      const linked = await linkProject(home, target);
+      const failure = linkFailure(project, linked, undo);
       if (failure !== undefined) return failure;
     }
     const errors = from === '.' ? [] : disconnectProject(home, entry);
