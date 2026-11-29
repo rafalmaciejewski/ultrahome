@@ -132,9 +132,7 @@ take `--only <ids>` to work on some of those projects, such as
 | `default-branch [branch]`           | Set the current project's default branch                               |
 | `set-default-branches [branch]`     | Set every project's default branch, from the home root                 |
 | `validate [--json]`                 | Check the home without changing anything                               |
-| `worktree add\|list\|remove\|prune` | Manage worktrees of a space, which `claude --worktree` also creates    |
-| `herdr install\|uninstall`          | Name herdr's spaces after the home's, and add Ultrahome to their menu  |
-| `completion <shell>`                | Print a completion script for bash, zsh, or fish                       |
+| `worktree add\|list\|remove\|prune` | Manage worktrees of a space                                            |
 | `help [command]`                    | Show help for the CLI or a command                                     |
 
 See [Commands](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/commands.md)
