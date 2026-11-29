@@ -76,8 +76,9 @@ if nothing new was committed on it. It keeps the whole worktree while a
 project in it has uncommitted changes, or the copies of the space's files
 were edited or added to, and says what's left. Branches with new commits
 stay, so push or merge them as usual. Claude Code doesn't remove a
-subagent's worktree, or a worktree from `claude -p`, so remove those with
-`worktree remove`, and see what's there with `worktree list`.
+subagent's worktree, or a worktree from `claude -p`. `worktree prune`
+removes the ones with nothing in them, and `worktree list` shows what's
+left.
 
 A `WorktreeCreate` hook of your own in the home's
 `.claude/settings.local.json` replaces Ultrahome's, and `setup` leaves it

@@ -334,6 +334,7 @@ npx ultrahome --version
 npx ultrahome worktree add <name>
 npx ultrahome worktree list
 npx ultrahome worktree remove <name>
+npx ultrahome worktree prune
 ```
 
 `worktree add` creates a worktree of the space you run it in, or of the
@@ -342,8 +343,11 @@ a Git worktree of each project the space links, on the branch
 `worktree-<name>`, and copies of the space's own files. `worktree list`
 shows the home's worktrees. `worktree remove` (alias `rm`) deletes one,
 with the branches that have nothing new, unless something in it is
-uncommitted or edited. Claude Code runs the same steps through the hooks
-that `setup` adds. See [Parallel sessions](agents.md#parallel-sessions).
+uncommitted or edited. `worktree prune` removes every worktree that has
+nothing in it yet, with no uncommitted changes, new commits, or edited
+files, and says why it kept the others. Claude Code runs the same steps
+through the hooks that `setup` adds. See
+[Parallel sessions](agents.md#parallel-sessions).
 
 ## completion
 

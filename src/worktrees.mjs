@@ -5,6 +5,7 @@ import { META, isName } from './config.mjs';
 import { atomic, stat } from './filesystem.mjs';
 import { git } from './git.mjs';
 import { findHome, inspectHome, locate, scopedLayout } from './preflight.mjs';
+import { done, skipped } from './report.mjs';
 
 // A worktree of a space is a directory shaped like the space, with a Git
 // worktree of each project the space links, on a branch of the worktree's
@@ -272,6 +273,50 @@ export function removeWorktree(root, name) {
     // Other worktrees are still there.
   }
   return { projects: [], files: [], branches };
+}
+
+// What worktree `record` has that removing it would keep or put at risk:
+// projects with uncommitted changes, changed files outside its projects,
+// and projects whose branches have new commits.
+function pending(root, record) {
+  const dirty = [];
+  const committed = [];
+  for (const entry of record.projects) {
+    const at = path.join(record.path, entry.path);
+    if (stat(at) && git(at, ['status', '--porcelain'], false).stdout.trim())
+      dirty.push(entry.id);
+    const ref = `refs/heads/${record.branch}`;
+    const checkout = path.join(root, entry.id);
+    const tip = git(
+      checkout,
+      ['rev-parse', '-q', '--verify', ref],
+      false,
+    ).stdout.trim();
+    if (tip && tip !== entry.base) committed.push(entry.id);
+  }
+  return { dirty, files: changedFiles(root, record), committed };
+}
+
+// Removes each of the home's worktrees that has nothing in it yet: no
+// uncommitted changes, no new commits, and no changed files. Returns each
+// worktree's result by name, removed or kept and why.
+export function pruneWorktrees(root) {
+  const results = new Map();
+  for (const record of listWorktrees(root)) {
+    const { dirty, files, committed } = pending(root, record);
+    const reasons = [
+      ...dirty.map((id) => `${id} has uncommitted changes`),
+      ...(files.length ? [`${files.join(', ')} changed`] : []),
+      ...(committed.length ? [`new commits in ${committed.join(', ')}`] : []),
+    ];
+    if (reasons.length) {
+      results.set(record.name, skipped(`kept: ${reasons.join(', ')}`));
+      continue;
+    }
+    removeWorktree(root, record.name);
+    results.set(record.name, done('removed'));
+  }
+  return results;
 }
 
 // Why removing a worktree kept it, if it did, and the branches it kept.

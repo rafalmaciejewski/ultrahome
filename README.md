@@ -161,24 +161,24 @@ Run each with `npx ultrahome <command>` inside the home. `setup` and
 `pull`, `run`, `checkout`, and `validate` work on the whole home from the
 root, or on one space from that space's directory.
 
-| Command                         | What it does                                                           |
-| ------------------------------- | ---------------------------------------------------------------------- |
-| `init [dir]`                    | Create a home                                                          |
-| `add <source> [path]`           | Add a project, such as `payments`, `checkout/`, or `checkout/payments` |
-| `remove <path>`                 | Remove a space link, or a project from the home (alias `rm`)           |
-| `move <path> <destination>`     | Move a project into another space, creating it if needed (alias `mv`)  |
-| `setup`                         | Clone projects, create links and agent files, and validate             |
-| `status [--fetch] [--json]`     | Show each project's branch and changes, in the home or current space   |
-| `fetch`                         | Fetch those projects without changing their branches                   |
-| `pull [--force] [--json]`       | Pull every project in the home or the current space                    |
-| `run <command...>`              | Run a command in each of those projects, several at once               |
-| `checkout [--force] [--fetch]`  | Switch those projects to their default branches                        |
-| `default-branch [branch]`       | Set the current project's default branch                               |
-| `set-default-branches [branch]` | Set every project's default branch, from the home root                 |
-| `validate [--json]`             | Check the home without changing anything                               |
-| `worktree add\|list\|remove`    | Manage worktrees of a space, which `claude --worktree` also creates    |
-| `completion <shell>`            | Print a completion script for bash, zsh, or fish                       |
-| `help [command]`                | Show help for the CLI or a command                                     |
+| Command                             | What it does                                                           |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `init [dir]`                        | Create a home                                                          |
+| `add <source> [path]`               | Add a project, such as `payments`, `checkout/`, or `checkout/payments` |
+| `remove <path>`                     | Remove a space link, or a project from the home (alias `rm`)           |
+| `move <path> <destination>`         | Move a project into another space, creating it if needed (alias `mv`)  |
+| `setup`                             | Clone projects, create links and agent files, and validate             |
+| `status [--fetch] [--json]`         | Show each project's branch and changes, in the home or current space   |
+| `fetch`                             | Fetch those projects without changing their branches                   |
+| `pull [--force] [--json]`           | Pull every project in the home or the current space                    |
+| `run <command...>`                  | Run a command in each of those projects, several at once               |
+| `checkout [--force] [--fetch]`      | Switch those projects to their default branches                        |
+| `default-branch [branch]`           | Set the current project's default branch                               |
+| `set-default-branches [branch]`     | Set every project's default branch, from the home root                 |
+| `validate [--json]`                 | Check the home without changing anything                               |
+| `worktree add\|list\|remove\|prune` | Manage worktrees of a space, which `claude --worktree` also creates    |
+| `completion <shell>`                | Print a completion script for bash, zsh, or fish                       |
+| `help [command]`                    | Show help for the CLI or a command                                     |
 
 See [Commands](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/commands.md)
 for details, and the [config reference](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/config.md)

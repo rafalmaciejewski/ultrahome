@@ -21,6 +21,7 @@ import { validate } from './validate.mjs';
 import {
   createWorktree,
   listWorktrees,
+  pruneWorktrees,
   removalMessages,
   removeWorktree,
   worktreeHook,
@@ -297,6 +298,31 @@ worktree
     process.exitCode = messages.kept
       ? report([messages.kept])
       : report([], `Removed worktree ${name}`);
+  });
+
+worktree
+  .command('prune')
+  .description(
+    'Remove every worktree that has nothing in it yet: no uncommitted changes, new commits, or changed files',
+  )
+  .action(() => {
+    const { root } = findHome();
+    const results = pruneWorktrees(root);
+    if (!results.size) return note('No worktrees');
+    const width = nameWidth([...results.keys()]);
+    for (const [name, result] of results)
+      process.stdout.write(row(name, result, width));
+    const removed = [...results.values()].filter(
+      ({ status }) => status === 'done',
+    ).length;
+    const total = `${results.size} worktree${results.size === 1 ? '' : 's'}`;
+    const kept = results.size - removed;
+    report(
+      [],
+      removed === results.size
+        ? `Removed ${total}`
+        : `Removed ${removed} of ${total}, ${kept} kept`,
+    );
   });
 
 // Claude Code runs this for its WorktreeCreate and WorktreeRemove hooks,

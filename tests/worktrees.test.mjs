@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { cli, exists, fixture } from './helpers.mjs';
+import { cli, exists, fixture, resultLine } from './helpers.mjs';
 
 // A home with projects a, b, and c. team links a and b, its subspace sub
 // links b again, and other links c.
@@ -166,4 +166,32 @@ test("Claude Code's hooks create and remove worktrees", (t) => {
   assert.notEqual(inside.status, 0);
   assert.match(inside.stderr, /not from project a/);
   assert.notEqual(hook({ ...create, name: '../x' }).status, 0);
+});
+
+test('prune removes the worktrees that have nothing in them yet', (t) => {
+  const { home, git, commit, worktrees, ultrahome } = workspace(t);
+  const team = path.join(home, 'team');
+  for (const name of ['empty', 'committed', 'dirty', 'edited'])
+    ultrahome(['worktree', 'add', name], { dir: team });
+  fs.writeFileSync(path.join(worktrees, 'committed/a/CHANGES.md'), 'work\n');
+  commit(path.join(worktrees, 'committed/a'));
+  fs.writeFileSync(path.join(worktrees, 'dirty/b/README.md'), 'unsaved\n');
+  fs.appendFileSync(path.join(worktrees, 'edited/AGENTS.md'), 'More\n');
+
+  const output = ultrahome(['worktree', 'prune']);
+  assert.match(output, resultLine('✔', 'empty', 'removed'));
+  assert.match(output, resultLine('–', 'committed', 'kept: new commits in a'));
+  assert.match(
+    output,
+    resultLine('–', 'dirty', 'kept: b has uncommitted changes'),
+  );
+  assert.match(output, resultLine('–', 'edited', 'kept: AGENTS.md changed'));
+  assert.match(output, /^✔ Removed 1 of 4 worktrees, 3 kept$/m);
+  assert(!exists(path.join(worktrees, 'empty')));
+  assert.equal(
+    git(path.join(home, 'a'), 'branch', '--list', 'worktree-empty'),
+    '',
+  );
+  for (const name of ['committed', 'dirty', 'edited'])
+    assert(exists(path.join(worktrees, name)));
 });
