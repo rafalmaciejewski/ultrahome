@@ -45,11 +45,11 @@ export async function eachProject(
   }
   const results = await runTasks(items, {
     ...options,
-    task(item, background) {
+    task(item, ...context) {
       if (conflicts.has(item.id)) return failed(conflicts.get(item.id));
       if (!stat(item.checkout)?.isDirectory())
         return failed('not cloned yet. Run npx ultrahome setup.');
-      return task(item, background);
+      return task(item, ...context);
     },
   });
   return summary ? summary(results) : summarize(results, past);

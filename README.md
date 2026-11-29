@@ -158,8 +158,8 @@ writes the config and `AGENTS.md` files and runs setup.
 
 Run each with `npx ultrahome <command>` inside the home. `setup` and
 `set-default-branches` run only from the home root. `status`, `fetch`,
-`pull`, `checkout`, and `validate` work on the whole home from the root, or
-on one space from that space's directory.
+`pull`, `run`, `checkout`, and `validate` work on the whole home from the
+root, or on one space from that space's directory.
 
 | Command                         | What it does                                                           |
 | ------------------------------- | ---------------------------------------------------------------------- |
@@ -171,6 +171,7 @@ on one space from that space's directory.
 | `status [--fetch]`              | Show each project's branch and changes, in the home or current space   |
 | `fetch`                         | Fetch those projects without changing their branches                   |
 | `pull [--force]`                | Pull every project in the home or the current space                    |
+| `run <command...>`              | Run a command in each of those projects, several at once               |
 | `checkout [--force] [--fetch]`  | Switch those projects to their default branches                        |
 | `default-branch [branch]`       | Set the current project's default branch                               |
 | `set-default-branches [branch]` | Set every project's default branch, from the home root                 |

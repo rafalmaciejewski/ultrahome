@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { Command } from 'commander';
+import { Command, InvalidArgumentError } from 'commander';
 import { add } from './add.mjs';
 import { checkout } from './checkout.mjs';
 import { fetch } from './fetch.mjs';
@@ -11,6 +11,7 @@ import { findConfig } from './config.mjs';
 import { stat } from './filesystem.mjs';
 import { move } from './move.mjs';
 import { remove } from './remove.mjs';
+import { run } from './run.mjs';
 import { pull } from './pull.mjs';
 import { marked, warn } from './report.mjs';
 import { setup } from './setup.mjs';
@@ -51,7 +52,9 @@ const program = new Command('ultrahome')
   .description('Organize Git projects and spaces in a shared home repository.')
   .version(version, '-v, --version')
   .helpCommand('help [command]', 'Show help for the CLI or a command')
-  .showHelpAfterError();
+  .showHelpAfterError()
+  // So that run passes options after its command on to that command.
+  .enablePositionalOptions();
 
 program
   .command('init')
@@ -170,6 +173,31 @@ program
   .action(async ({ force }) => {
     const { root, here } = findHome();
     process.exitCode = await pull(root, here, { force });
+  });
+
+program
+  .command('run')
+  .description(
+    'Run a command in every project in the current space (the whole home from its root), or in the current project, several at once',
+  )
+  .argument(
+    '<command...>',
+    "Command to run in each project's checkout. One argument runs in the shell (e.g. 'npm ci && npm test'), several run as they are (e.g. -- git log -1)",
+  )
+  .option(
+    '-j, --jobs <count>',
+    'How many projects run it at once (default: 6)',
+    (value) => {
+      const jobs = Number(value);
+      if (!Number.isInteger(jobs) || jobs < 1)
+        throw new InvalidArgumentError('Give a whole number of 1 or more.');
+      return jobs;
+    },
+  )
+  .passThroughOptions()
+  .action(async (command, options) => {
+    const { root, here } = findHome();
+    process.exitCode = await run(root, here, command, options);
   });
 
 program

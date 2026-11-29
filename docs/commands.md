@@ -228,6 +228,28 @@ the stash, so nothing is lost.
 `pull` doesn't clone missing projects, so run `setup` for those. It exits
 with an error when it skipped or couldn't pull any project.
 
+## run
+
+```sh
+npx ultrahome run [--jobs <count>] <command...>
+```
+
+Runs a command in every project, in the same projects that [`pull`](#pull)
+works on, with each project's checkout as the working directory. A single
+argument runs in the shell, so it can use pipes and `&&`. Several arguments
+run as they are, without a shell:
+
+```sh
+npx ultrahome run 'npm ci && npm test'
+npx ultrahome run -- git log -1 --format='%h %s'
+```
+
+It runs in six projects at once, or as many as `--jobs` (`-j`) says, and
+shows each project's latest line of output while it runs. Each project then
+gets a line, with its output below. The command can read the project's ID
+from `ULTRAHOME_PROJECT`. It gets no input, so it can't prompt. `run` exits
+with an error when the command fails in any project.
+
 ## checkout
 
 ```sh

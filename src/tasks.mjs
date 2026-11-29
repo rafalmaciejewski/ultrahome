@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { constants } from 'node:os';
 import { startGit } from './git.mjs';
 import { progress } from './progress.mjs';
@@ -120,10 +121,12 @@ function gitInBackground(cwd, args, { env, update, running }) {
   });
 }
 
-// Runs `task(item, background)` for each of `items`, several at once, and
-// shows their progress under `verb`, such as "Pulling". Each item has an
-// `id`, and each task resolves to its result (see report.mjs).
-// `background(cwd, args, env)` runs Git where it can't prompt.
+// Runs `task(item, background, start)` for each of `items`, `jobs` at once,
+// and shows their progress under `verb`, such as "Pulling". Each item has
+// an `id`, and each task resolves to its result (see report.mjs).
+// `background(cwd, args, env)` runs Git where it can't prompt, and
+// `start(command, args, options)` starts another process the same way, so a
+// signal stops it too.
 //
 // In a terminal, items whose Git failed because it needed to ask for
 // something run again one at a time through `retry(item)`, which can use the
@@ -131,7 +134,7 @@ function gitInBackground(cwd, args, { env, update, running }) {
 // Returns each item's result by ID.
 export async function runTasks(
   items,
-  { verb, idle, rows = true, stopped, task, retry },
+  { verb, idle, rows = true, jobs = CONCURRENCY, stopped, task, retry },
 ) {
   const results = new Map();
   if (!items.length) return results;
@@ -163,9 +166,15 @@ export async function runTasks(
       const update = (status) => shown.update(item.id, status);
       const background = (cwd, args, env) =>
         gitInBackground(cwd, args, { env, update, running });
+      const start = (command, args, options) => {
+        const child = spawn(command, args, { ...options, detached: true });
+        running.add(child);
+        child.on('close', () => running.delete(child));
+        return child;
+      };
       let result;
       try {
-        result = await task(item, background);
+        result = await task(item, background, start, update);
       } catch (error) {
         result = failed(error.message);
       }
@@ -175,7 +184,7 @@ export async function runTasks(
     }
   };
   try {
-    const workers = Math.min(CONCURRENCY, items.length);
+    const workers = Math.min(jobs, items.length);
     await Promise.all(Array.from({ length: workers }, worker));
   } finally {
     shown.stop();

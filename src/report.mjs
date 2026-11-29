@@ -56,11 +56,14 @@ export const failed = (text, details = '') => ({
 });
 
 // The line for `text` after the mark of `status`, then each line of
-// `details`, indented.
-function withDetails(status, text, details = '', stream = process.stdout) {
+// `details`, quietly, and of `output`, a command's own output, as it is,
+// both indented.
+function withDetails(status, text, details = '', stream, output = '') {
   const lines = [marked(status, text, stream)];
   for (const detail of details.split('\n'))
     if (detail.trim()) lines.push(quiet(`    ${detail}`, stream));
+  for (const line of output.replace(/\n+$/, '').split('\n'))
+    if (output) lines.push(printable(`    ${line}`));
   return lines.join('\n') + '\n';
 }
 
@@ -73,7 +76,13 @@ export function fail(text, details) {
 // so the results of several projects line up.
 export function row(id, result, width, stream = process.stdout) {
   const text = `${id.padEnd(width)}  ${result.text}`;
-  return withDetails(result.status, text, result.details, stream);
+  return withDetails(
+    result.status,
+    text,
+    result.details,
+    stream,
+    result.output,
+  );
 }
 
 // The width of the name column for projects named `ids`.
