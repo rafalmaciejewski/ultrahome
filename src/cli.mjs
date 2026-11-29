@@ -13,6 +13,7 @@ import { remove } from './remove.mjs';
 import { pull } from './pull.mjs';
 import { marked, warn } from './report.mjs';
 import { setup } from './setup.mjs';
+import { status } from './status.mjs';
 import { checkForUpdate, shouldCheck, updateNotice } from './update.mjs';
 import { validate } from './validate.mjs';
 
@@ -133,6 +134,16 @@ program
         `Run npx ultrahome setup from the home root, ${root}. It sets up the whole home.`,
       );
     process.exitCode = await setup(root);
+  });
+
+program
+  .command('status')
+  .description(
+    'Show the branch and changes of every project in the current space (the whole home from its root), or of the current project',
+  )
+  .action(async () => {
+    const { root, here } = findHome();
+    process.exitCode = await status(root, here);
   });
 
 program

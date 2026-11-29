@@ -21,12 +21,17 @@ function projectsFrom(layout, here) {
 }
 
 // Runs a step in each project that a command that runs in `here` works on,
-// several at once, and sums up how it went with `past`, such as "Pulled".
+// several at once, and sums up how it went with `past`, such as "Pulled",
+// or with `summary(results)`, which returns the exit code.
 // Each item for `task` and `retry` (see tasks.mjs) has the project's `id`,
 // its `checkout` path and `spec`, and `gitHere`, the Git command for the
 // checkout, for messages. A project that isn't cloned yet, or whose path
 // holds something else, fails without running the step.
-export async function eachProject(root, here, { past, task, ...options }) {
+export async function eachProject(
+  root,
+  here,
+  { past, summary, task, ...options },
+) {
   const { layout, conflicts } = inspectHome(root);
   const items = projectsFrom(layout, here).map((id) => ({
     id,
@@ -47,5 +52,5 @@ export async function eachProject(root, here, { past, task, ...options }) {
       return task(item, background);
     },
   });
-  return summarize(results, past);
+  return summary ? summary(results) : summarize(results, past);
 }

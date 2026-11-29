@@ -175,6 +175,22 @@ for a new SSH host fails at first. In a terminal, `setup` then clones it again
 on its own, where Git and SSH can ask. If you stop `setup` with Ctrl-C, it
 removes partial clones, and the next run clones the rest.
 
+## status
+
+```sh
+npx ultrahome status
+```
+
+Shows a line for every project, in the same projects that [`pull`](#pull)
+works on: its branch, how far it is ahead of or behind its upstream branch,
+and how many files are changed, untracked, or in conflict. A project that's
+clean and in step with its upstream gets a `✔`, and one that needs attention
+gets a `!`, such as one with no upstream branch or a detached `HEAD`.
+
+`status` doesn't fetch, so ahead and behind count from your last fetch. It
+exits with an error only when it can't check a project, such as one that
+isn't cloned yet.
+
 ## pull
 
 ```sh
