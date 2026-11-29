@@ -60,9 +60,7 @@ Spaces can nest, and each can have its own skills and instructions.
 
 You need macOS or Linux, Git, and Node.js 22.20 or later.
 
-Run Ultrahome with `npx`, as below, rather than installing it globally: `npx
-ultrahome` runs a global install even when it's out of date. Ultrahome tells
-you when a newer version is out.
+Run Ultrahome with `npx`, as below, rather than installing it globally.
 
 ### Join an existing home
 
@@ -72,8 +70,7 @@ Clone the home repo, then run from its root:
 npx ultrahome setup
 ```
 
-This clones every project and creates the space links. `setup` always works on
-the whole home, so it runs only from the root.
+This clones every project and links them into their spaces.
 
 ### Create a new home
 
@@ -82,65 +79,16 @@ npx ultrahome init team-home
 cd team-home
 ```
 
-Then add your projects. Each is cloned once, at the home root, and named
-after its repository, like a `git clone`:
-
-```sh
-npx ultrahome add git@github.com:example/payments.git
-npx ultrahome add git@github.com:example/shipping.git
-```
-
-Any directory in the home is a space. Create one, and add projects from
-inside it to link them there:
-
-```sh
-mkdir checkout && cd checkout
-npx ultrahome add git@github.com:example/storefront.git
-npx ultrahome add git@github.com:example/payments.git
-```
-
-This clones `storefront` at the home root and links it into `checkout`.
-Adding a repository the home already has, such as `payments`, only adds the
-link.
-
-You can also add projects to a space from the home root. A path that ends
-with a slash names the space, and the project is named after its repository
-as above. To choose the project's ID, put it after the slash:
+Add your projects, each into a space:
 
 ```sh
 npx ultrahome add git@github.com:example/storefront.git checkout/
-npx ultrahome add git@github.com:example/payments.git checkout/payments
+npx ultrahome add git@github.com:example/payments.git checkout/
+npx ultrahome add git@github.com:example/shipping.git fulfillment/
 ```
 
-Paths are relative to where you run `add`, so from inside `checkout/`, the
-same project is `./` or `payments`.
-
-Give each space an `AGENTS.md` that tells agents what the space is for and how
-its projects fit together.
-
-To take a link out of a space, or a project out of the home, run `remove`
-with its path. Like `add`, it takes paths from where you run it, so from the
-home root:
-
-```sh
-npx ultrahome remove checkout/storefront
-npx ultrahome remove storefront
-```
-
-Ultrahome never deletes a checkout. After you remove a project, it tells you
-how to delete the folder once you've saved anything you need from it.
-
-To move a project into another space, run `move` (or `mv`). It creates the
-space if it isn't there yet:
-
-```sh
-npx ultrahome move checkout/storefront web/shop/
-```
-
-Commit the home and push it. Its `.gitignore` keeps checkouts, links, and
-local settings and state out of Git, so teammates get the same workspace
-with `npx ultrahome setup`. You decide whether to commit the Claude Code
-settings that `setup` writes for each space. See [What to commit](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/config.md#what-to-commit).
+Write an `AGENTS.md` in each space that tells agents what it's for, then
+commit the home and push it so you can share it.
 
 ### Let an agent set it up
 
@@ -185,42 +133,9 @@ take `--only <ids>` to work on some of those projects, such as
 
 See [Commands](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/commands.md)
 for details, and the [config reference](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/config.md)
-for the `.ultrahome.json` format.
-
-## Agents
-
-Start your agent in a space, a project, or the home root.
-
-- **Claude Code** reads each space's instructions and can edit its projects
-  once you've trusted the home.
-- **Codex** needs the home as an extra writable directory to edit a space's
-  projects:
-
-  ```sh
-  codex --add-dir "$(git rev-parse --show-toplevel)"
-  ```
-
-- **Search** from a space with `rg --follow`, because its projects are
-  symbolic links.
-
-See [Working with agents](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/agents.md)
-for how this works.
-
-## herdr
-
-If you run your agents in [herdr](https://herdr.dev), `npx ultrahome herdr
-install` names each herdr space after where it is in the home, such as
-`checkout` or `payments`, rather than after the home's repo. It adds
-Ultrahome's commands to the space's menu, too. See
-[herdr](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/herdr.md).
-
-## Security
-
-Treat a home repo like code that runs on your machine: anyone who can commit
-to it decides what teammates clone and what their agents load. Protect its
-main branch and review changes to it. See
-[Security](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/security.md)
-for how Ultrahome protects your checkouts and how to report a vulnerability.
+for the `.ultrahome.json` format. There are also guides to
+[working with agents](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/agents.md), [herdr](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/herdr.md),
+and [security](https://github.com/rafalmaciejewski/ultrahome/blob/main/docs/security.md).
 
 ## License
 
