@@ -214,6 +214,11 @@ from a space, in the projects that the space and its subspaces link to. From
 inside a project, it pulls only that project. Your own pull settings, such as
 `pull.rebase`, apply.
 
+To work on fewer of those projects, name them with `--only`, by ID,
+separated by commas or with `--only` again: `npx ultrahome pull --only
+api,web`. `status`, `fetch`, `run`, and `checkout` take it too. For `run`,
+put it before the command.
+
 Like `setup`'s clones, it pulls up to six projects at once and shows their
 progress, then gives each project a line: how many commits it pulled, or why
 it skipped or couldn't pull it, with Git's error below. A pull that needs to

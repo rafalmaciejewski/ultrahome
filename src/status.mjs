@@ -80,9 +80,10 @@ async function readStatus(checkout, run) {
 // Shows each project's branch, how it compares to its upstream branch as of
 // the last fetch, or a new one if `fetch` is set, and its uncommitted
 // changes, several projects at once.
-export function status(root, here, { fetch = false, json = false } = {}) {
+export function status(root, here, { fetch = false, json = false, only } = {}) {
   return eachProject(root, here, {
     json,
+    only,
     verb: fetch ? 'Fetching' : 'Checking',
     idle: fetch ? 'Connecting' : undefined,
     stopped: 'Stopped checking projects.',

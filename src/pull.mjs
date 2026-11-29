@@ -37,10 +37,11 @@ function pulled(checkout, before, force) {
 // uncommitted changes, unless `force` is set: then Git stashes the changes,
 // pulls, and applies them again. If they conflict, Git leaves the conflicts
 // in the checkout and keeps the changes stashed.
-export function pull(root, here, { force = false, json = false } = {}) {
+export function pull(root, here, { force = false, json = false, only } = {}) {
   const args = force ? ['pull', '--autostash'] : ['pull'];
   return eachProject(root, here, {
     json,
+    only,
     verb: 'Pulling',
     past: 'Pulled',
     idle: 'Connecting',

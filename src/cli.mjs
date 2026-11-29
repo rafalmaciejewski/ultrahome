@@ -35,6 +35,20 @@ function fromRoot({ root, cwd }, projectPath) {
   return relative.split(path.sep).join('/') || '.';
 }
 
+// The --only option of the commands that work on each project, which takes
+// IDs separated by commas, as often as it's given.
+const ONLY = [
+  '--only <ids>',
+  'Only these projects, by ID, separated by commas (e.g. api,web)',
+  (value, previous = []) => [
+    ...previous,
+    ...value
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean),
+  ],
+];
+
 const { version } = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 );
@@ -137,6 +151,7 @@ program
   )
   .option('--fetch', 'Fetch each project first')
   .option('--json', 'Print the results as JSON')
+  .option(...ONLY)
   .action(async (options) => {
     const { root, here } = findHome();
     process.exitCode = await status(root, here, options);
@@ -147,9 +162,10 @@ program
   .description(
     'Fetch every project in the current space (the whole home from its root), or the current project, without changing its branch',
   )
-  .action(async () => {
+  .option(...ONLY)
+  .action(async (options) => {
     const { root, here } = findHome();
-    process.exitCode = await fetch(root, here);
+    process.exitCode = await fetch(root, here, options);
   });
 
 program
@@ -162,6 +178,7 @@ program
     'Pull projects with uncommitted changes too: Git stashes the changes and applies them again',
   )
   .option('--json', 'Print the results as JSON')
+  .option(...ONLY)
   .action(async (options) => {
     const { root, here } = findHome();
     process.exitCode = await pull(root, here, options);
@@ -186,6 +203,7 @@ program
       return jobs;
     },
   )
+  .option(...ONLY)
   .passThroughOptions()
   .action(async (command, options) => {
     const { root, here } = findHome();
@@ -205,6 +223,7 @@ program
     '--fetch',
     'Fetch each project first, to find default branches that are new',
   )
+  .option(...ONLY)
   .action(async (options) => {
     const { root, here } = findHome();
     process.exitCode = await checkout(root, here, options);

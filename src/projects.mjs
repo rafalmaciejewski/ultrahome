@@ -28,16 +28,19 @@ function projectsFrom(layout, here) {
 // checkout, for messages. A project that isn't cloned yet, or whose path
 // holds something else, fails without running the step.
 //
+// With `only`, a list of project IDs, it works on just those, which have to
+// be among the projects it would work on from `here`.
+//
 // With `json` set, it prints each project's result as JSON instead, in the
 // config's order, and returns the same exit code: 1 when a project was
 // skipped or failed.
 export async function eachProject(
   root,
   here,
-  { past, summary, json, task, ...options },
+  { past, summary, json, only, task, ...options },
 ) {
   const { layout, conflicts } = inspectHome(root);
-  const items = projectsFrom(layout, here).map((id) => ({
+  const items = selected(projectsFrom(layout, here), here, only).map((id) => ({
     id,
     checkout: path.join(root, id),
     spec: layout.repos.get(id),
@@ -60,6 +63,22 @@ export async function eachProject(
   });
   if (json) return projectsJson(items, results);
   return summary ? summary(results) : summarize(results, past);
+}
+
+// The projects of `ids` that `only` names, if it names any, in their order.
+function selected(ids, here, only) {
+  if (!only?.length) return ids;
+  const unknown = only.filter((id) => !ids.includes(id));
+  if (unknown.length) {
+    const where = here === '.' ? 'the home' : here;
+    const names = unknown.join(', ');
+    const verb = unknown.length === 1 ? "isn't a project" : "aren't projects";
+    const list = ids.length
+      ? `Its projects are ${ids.join(', ')}.`
+      : 'It has no projects.';
+    throw new Error(`${names} ${verb} in ${where}. ${list}`);
+  }
+  return ids.filter((id) => only.includes(id));
 }
 
 function printJson(value) {

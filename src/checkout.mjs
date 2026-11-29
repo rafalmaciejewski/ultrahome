@@ -54,8 +54,13 @@ async function switchProject({ id, checkout: dir, spec, gitHere }, run, force) {
 // fetching it if `fetch` is set. It skips a project with uncommitted
 // changes, unless `force` is set: then Git carries the changes over to the
 // branch, and refuses to switch if that would overwrite them.
-export function checkout(root, here, { force = false, fetch = false } = {}) {
+export function checkout(
+  root,
+  here,
+  { force = false, fetch = false, only } = {},
+) {
   return eachProject(root, here, {
+    only,
     verb: fetch ? 'Fetching and checking out' : 'Checking out',
     past: 'Checked out the default branch of',
     idle: fetch ? 'Connecting' : undefined,

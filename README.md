@@ -159,7 +159,9 @@ writes the config and `AGENTS.md` files and runs setup.
 Run each with `npx ultrahome <command>` inside the home. `setup` and
 `set-default-branches` run only from the home root. `status`, `fetch`,
 `pull`, `run`, `checkout`, and `validate` work on the whole home from the
-root, or on one space from that space's directory.
+root, or on one space from that space's directory. All but `validate` also
+take `--only <ids>` to work on some of those projects, such as
+`--only api,web`.
 
 | Command                             | What it does                                                           |
 | ----------------------------------- | ---------------------------------------------------------------------- |

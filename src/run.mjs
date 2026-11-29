@@ -62,8 +62,9 @@ function runIn({ id, checkout }, command, start, update) {
 // Runs `command`, a list of arguments, in every project that a command that
 // runs in `here` works on, `jobs` at once, and shows each one's output under
 // its line.
-export function run(root, here, command, { jobs } = {}) {
+export function run(root, here, command, { jobs, only } = {}) {
   return eachProject(root, here, {
+    only,
     verb: 'Running',
     idle: 'Starting',
     past: `Ran ${label(command)} in`,

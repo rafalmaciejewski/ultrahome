@@ -48,9 +48,10 @@ export function gitNow(checkout) {
 }
 
 // Fetches every project, several at once, without changing its branches.
-export function fetch(root, here) {
+export function fetch(root, here, { only } = {}) {
   const count = (n) => `${n} ref${n === 1 ? '' : 's'} updated`;
   return eachProject(root, here, {
+    only,
     verb: 'Fetching',
     past: 'Fetched',
     idle: 'Connecting',

@@ -26,9 +26,15 @@ test('bash completes commands, aliases, and options', () => {
   assert.deepEqual(bashComplete('ultrahome pull --'), [
     '--force',
     '--json',
+    '--only',
     '--help',
   ]);
-  assert.deepEqual(bashComplete('ultrahome run -'), ['-j', '--jobs', '--help']);
+  assert.deepEqual(bashComplete('ultrahome run -'), [
+    '-j',
+    '--jobs',
+    '--only',
+    '--help',
+  ]);
   // Paths fall back to file names.
   assert.deepEqual(bashComplete('ultrahome remove te'), []);
   // A command's own commands, but not hidden ones.
