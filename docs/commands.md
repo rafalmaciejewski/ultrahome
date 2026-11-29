@@ -15,8 +15,10 @@ npx ultrahome init [dir]
 
 Creates a home in `dir`, the current directory by default: a Git repository
 with an empty `.ultrahome.json`, an `AGENTS.md`, a `CLAUDE.md` that links to
-it, and the ignore files. Like `setup`, it also installs the fetch guard and
-sets the home's local `.claude/settings.local.json`. See [Security](security.md).
+it, and the ignore files. A new repository starts on `main`, or on the branch
+that Git's `init.defaultBranch` names. Like `setup`, it also installs the
+fetch guard and sets the home's local `.claude/settings.local.json`. See
+[Security](security.md).
 Running it again in an existing home keeps its config and `AGENTS.md`.
 
 To start from a layout you already have, write it to `.ultrahome.json` in the

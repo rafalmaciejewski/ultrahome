@@ -39,7 +39,17 @@ export function init(directory) {
       if (info && !info.isFile())
         throw new Error(`Expected a regular file at ${file}`);
     }
-    if (!stat(path.join(root, '.git'))) git(root, ['init', '--quiet']);
+    // Git names the first branch master unless init.defaultBranch says
+    // otherwise. A home starts on main unless the user chose a name.
+    if (!stat(path.join(root, '.git'))) {
+      const chosen = git(
+        root,
+        ['config', '--get', 'init.defaultBranch'],
+        false,
+      ).stdout.trim();
+      const branch = chosen ? [] : ['--initial-branch=main'];
+      git(root, ['init', '--quiet', ...branch]);
+    }
     const topLevel = git(root, [
       'rev-parse',
       '--show-toplevel',

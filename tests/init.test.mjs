@@ -44,6 +44,30 @@ test('init creates only the empty scaffold and preserves a configured home on re
   assert(!fs.existsSync(path.join(home, 'team')));
 });
 
+test('init starts the home on main unless Git sets another default branch', (t) => {
+  const { base, git, ultrahome } = fixture(t);
+  // No system or global Git config, so Git itself would pick master.
+  const env = {
+    ...process.env,
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: '/dev/null',
+  };
+  const plain = path.join(base, 'plain');
+  ultrahome(['init', plain], { env });
+  assert.equal(git(plain, 'symbolic-ref', 'HEAD'), 'refs/heads/main');
+
+  const chosen = path.join(base, 'chosen');
+  ultrahome(['init', chosen], {
+    env: {
+      ...env,
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: 'init.defaultBranch',
+      GIT_CONFIG_VALUE_0: 'trunk',
+    },
+  });
+  assert.equal(git(chosen, 'symbolic-ref', 'HEAD'), 'refs/heads/trunk');
+});
+
 test('init finishes a home that only has a config', (t) => {
   const { base, command } = fixture(t);
   const dir = path.join(base, 'partial');
