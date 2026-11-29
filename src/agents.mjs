@@ -191,6 +191,84 @@ export function checkWorktreeBase(root) {
   return {};
 }
 
+// Claude Code's own worktree of the home, from a space, starts at the root of
+// a copy that has none of the projects. These hooks make Ultrahome create
+// each worktree instead: a directory shaped like the session's space, with a
+// Git worktree of each project it links (see worktrees.mjs). A WorktreeCreate
+// hook replaces Claude Code's own worktrees entirely, so the home's local
+// settings hold them, and a WorktreeCreate hook of the user's own wins.
+// It names @latest, so that npx doesn't run an older global install, which
+// may not have the hook.
+export const HOOK_COMMAND = 'npx --yes ultrahome@latest worktree-hook';
+const EVENTS = ['WorktreeCreate', 'WorktreeRemove'];
+
+// Whether `entries`, the settings' list for a hook event, runs Ultrahome's
+// hook.
+function runsHook(entries) {
+  return (
+    Array.isArray(entries) &&
+    entries.some((entry) =>
+      entry?.hooks?.some?.((hook) => hook?.command === HOOK_COMMAND),
+    )
+  );
+}
+
+// The hook events whose entries the home's local settings lack, or none
+// when the user set a WorktreeCreate hook of their own.
+function missingHooks(root) {
+  const file = pathInHome(root, LOCAL_SETTINGS);
+  const { text, settings } = read(root, file);
+  const hooks = settings?.hooks;
+  if (hooks !== undefined && (!hooks || typeof hooks !== 'object'))
+    throw new Error(`${LOCAL_SETTINGS}: hooks must be an object`);
+  const own = hooks?.WorktreeCreate !== undefined;
+  if (own && !runsHook(hooks.WorktreeCreate)) return { file, text, events: [] };
+  const events = EVENTS.filter((event) => !runsHook(hooks?.[event]));
+  return { file, text, events };
+}
+
+// Adds Ultrahome's worktree hooks to the home's local settings, unless the
+// user set their own. Returns whether it updated the settings.
+export function syncWorktreeHooks(root) {
+  const { file, text, events } = missingHooks(root);
+  if (!events.length) return false;
+  const editor = jsonEditor(text ?? '{}\n');
+  const entry = { hooks: [{ type: 'command', command: HOOK_COMMAND }] };
+  for (const event of events) editor.append(['hooks', event], entry);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  atomic(file, editor.toString());
+  return true;
+}
+
+// An issue setup can fix.
+export function checkWorktreeHooks(root) {
+  if (!missingHooks(root).events.length) return {};
+  return {
+    issue: `${LOCAL_SETTINGS} doesn't have Ultrahome's worktree hooks, so Claude Code's worktrees from a space have none of its projects. Run npx ultrahome setup.`,
+  };
+}
+
+// The text of the settings of `space`, `text`, without the additional
+// directories that give it access to the home's checkouts in `checkouts`,
+// for a copy of the space whose projects are inside it.
+export function withoutCheckouts(root, space, text, checkouts) {
+  const errors = [];
+  const settings = parse(text, errors);
+  const directories = settings?.permissions?.additionalDirectories;
+  if (errors.length || !Array.isArray(directories)) return text;
+  const kept = directories.filter((value) => {
+    if (typeof value !== 'string') return true;
+    const target = path.relative(root, path.resolve(root, space, value));
+    return !checkouts.has(target);
+  });
+  if (kept.length === directories.length) return text;
+  const editor = jsonEditor(text);
+  if (kept.length) editor.set(KEYS, kept);
+  else if (Object.keys(settings.permissions).length > 1) editor.remove(KEYS);
+  else editor.remove(['permissions']);
+  return editor.toString();
+}
+
 // The spaces whose settings can change when `entries` are added or removed.
 export function spacesOf(entries) {
   return entries.flatMap((entry) => ancestors(entry));

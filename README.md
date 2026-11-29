@@ -176,6 +176,7 @@ root, or on one space from that space's directory.
 | `default-branch [branch]`       | Set the current project's default branch                               |
 | `set-default-branches [branch]` | Set every project's default branch, from the home root                 |
 | `validate [--json]`             | Check the home without changing anything                               |
+| `worktree add\|list\|remove`    | Manage worktrees of a space, which `claude --worktree` also creates    |
 | `completion <shell>`            | Print a completion script for bash, zsh, or fish                       |
 | `help [command]`                | Show help for the CLI or a command                                     |
 

@@ -5,6 +5,7 @@ import {
   spacesOf,
   syncAgentSettings,
   syncWorktreeBase,
+  syncWorktreeHooks,
 } from './agents.mjs';
 import { cloneProjects } from './clone.mjs';
 import { CONFIG, META } from './config.mjs';
@@ -266,7 +267,8 @@ async function applySetup({ layout, state, conflicts, ignore, search }) {
   removed.push(...removeEmptySpaces(root, dropped));
   writeIgnores(root, checkedIgnore(root, ignoredPaths(layout, state)), search);
   syncGuard(root, state);
-  if (syncWorktreeBase(root)) updated.push(LOCAL_SETTINGS);
+  const base = syncWorktreeBase(root);
+  if (syncWorktreeHooks(root) || base) updated.push(LOCAL_SETTINGS);
   if (linked.length) note(`Linked ${linked.join(', ')}`);
   if (removed.length) note(`Removed ${removed.join(', ')}`);
   if (updated.length) note(`Updated ${updated.join(', ')}`);

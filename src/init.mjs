@@ -1,6 +1,10 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
-import { LOCAL_SETTINGS, syncWorktreeBase } from './agents.mjs';
+import {
+  LOCAL_SETTINGS,
+  syncWorktreeBase,
+  syncWorktreeHooks,
+} from './agents.mjs';
 import { CONFIG } from './config.mjs';
 import { atomic, pathInHome, stat } from './filesystem.mjs';
 import { git } from './git.mjs';
@@ -60,6 +64,7 @@ export function init(directory) {
     if (!stat(config)) atomic(config, emptyConfig);
     syncGuard(root, readState(root));
     syncWorktreeBase(root);
+    syncWorktreeHooks(root);
     return report(
       [],
       `Initialized a home at ${root}. Add projects with npx ultrahome add <source> [path].`,

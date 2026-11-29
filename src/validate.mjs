@@ -1,6 +1,10 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
-import { agentSettingsIssues, checkWorktreeBase } from './agents.mjs';
+import {
+  agentSettingsIssues,
+  checkWorktreeBase,
+  checkWorktreeHooks,
+} from './agents.mjs';
 import { oldNameWarnings } from './config.mjs';
 import { stat } from './filesystem.mjs';
 import {
@@ -37,7 +41,11 @@ export function validationIssues(root, scope = '.', warning = warn) {
   // The guard protects the whole home, whatever the scope. A warning means
   // setup can't install it, or the user chose a worktree base that bypasses
   // it, so it doesn't fail validation.
-  for (const check of [checkGuard(root, state), checkWorktreeBase(root)]) {
+  for (const check of [
+    checkGuard(root, state),
+    checkWorktreeBase(root),
+    checkWorktreeHooks(root),
+  ]) {
     if (check.warning) warning(check.warning);
     if (check.issue) issues.push(check.issue);
   }

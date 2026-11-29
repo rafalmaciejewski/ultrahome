@@ -328,6 +328,23 @@ npx ultrahome --version
 `help` shows the commands, or the arguments of one command, as does `--help`
 (`-h`). `--version` (`-v`) prints the version of Ultrahome that runs.
 
+## worktree
+
+```sh
+npx ultrahome worktree add <name>
+npx ultrahome worktree list
+npx ultrahome worktree remove <name>
+```
+
+`worktree add` creates a worktree of the space you run it in, or of the
+whole home from its root, at `<home>.worktrees/<name>`, and prints its path:
+a Git worktree of each project the space links, on the branch
+`worktree-<name>`, and copies of the space's own files. `worktree list`
+shows the home's worktrees. `worktree remove` (alias `rm`) deletes one,
+with the branches that have nothing new, unless something in it is
+uncommitted or edited. Claude Code runs the same steps through the hooks
+that `setup` adds. See [Parallel sessions](agents.md#parallel-sessions).
+
 ## completion
 
 ```sh

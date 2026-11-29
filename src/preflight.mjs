@@ -1,12 +1,36 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { LOCAL_SETTINGS } from './agents.mjs';
-import { CONFIG, Layout, ancestors, checkSpaceName } from './config.mjs';
+import {
+  CONFIG,
+  Layout,
+  ancestors,
+  checkSpaceName,
+  findConfig,
+} from './config.mjs';
 import { pathInHome, stat } from './filesystem.mjs';
 import { git, matchingRemote, remotes } from './git.mjs';
 import { checkedIgnore, searchIgnore } from './ignore.mjs';
 import { shellQuote } from './report.mjs';
 import { readState } from './state.mjs';
+
+// Finds the home, the nearest Git repository above `start` with a config at
+// its top, and where in it `start` is, as a path from its root.
+export function findHome(start = process.cwd()) {
+  const cwd = fs.realpathSync(start);
+  for (let directory = cwd; ; directory = path.dirname(directory)) {
+    if (stat(path.join(directory, '.git')) && findConfig(directory))
+      return {
+        root: directory,
+        cwd,
+        here: path.relative(directory, cwd) || '.',
+      };
+    if (directory === path.dirname(directory)) break;
+  }
+  throw new Error(
+    'No home found: no Git repository above here has a .ultrahome.json. Run npx ultrahome init to create one.',
+  );
+}
 
 export function linkValue(entry, target) {
   return path.relative(path.dirname(entry), target);

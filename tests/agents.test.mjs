@@ -177,12 +177,19 @@ test('the home decides whether to commit space settings', (t) => {
   assert.equal(git(home, 'check-ignore', file), file);
 });
 
+// The hooks that setup adds to the home's local settings.
+const command = 'npx --yes ultrahome@latest worktree-hook';
+const hooks = {
+  WorktreeCreate: [{ hooks: [{ type: 'command', command }] }],
+  WorktreeRemove: [{ hooks: [{ type: 'command', command }] }],
+};
+
 test("the home's local settings base Claude Code worktrees on the local HEAD", (t) => {
   const { home, git, commit, command } = fixture(t);
   const name = '.claude/settings.local.json';
   const file = path.join(home, name);
   // init writes them, and Git ignores them.
-  assert.deepEqual(read(file), { worktree: { baseRef: 'head' } });
+  assert.deepEqual(read(file), { worktree: { baseRef: 'head' }, hooks });
   assert.equal(git(home, 'check-ignore', name), name);
   // setup adds the base when it's missing and keeps the user's settings.
   const allow = ['Bash(npm test)'];
@@ -195,14 +202,15 @@ test("the home's local settings base Claude Code worktrees on the local HEAD", (
   assert.deepEqual(read(file), {
     permissions: { allow },
     worktree: { baseRef: 'head' },
+    hooks,
   });
   fs.rmSync(path.join(home, '.claude'), { recursive: true });
   command('setup');
-  assert.deepEqual(read(file), { worktree: { baseRef: 'head' } });
+  assert.deepEqual(read(file), { worktree: { baseRef: 'head' }, hooks });
   // A base the user chose stays, with a warning.
   fs.writeFileSync(file, JSON.stringify({ worktree: { baseRef: 'fresh' } }));
   assert.match(command('setup'), /sets worktree\.baseRef to "fresh"/);
-  assert.deepEqual(read(file), { worktree: { baseRef: 'fresh' } });
+  assert.deepEqual(read(file), { worktree: { baseRef: 'fresh' }, hooks });
   fs.writeFileSync(file, JSON.stringify({ worktree: 'head' }));
   assert.match(
     command('setup', { failure: true }),
@@ -244,4 +252,33 @@ test('validate accepts any entry that covers the checkouts, and reports gaps', (
   command('setup');
   assert.deepEqual(directories(home, 'commerce/team'), ['../../b', '../../a']);
   command('validate');
+});
+
+test("setup adds Ultrahome's worktree hooks, unless the user has their own", (t) => {
+  const { home, command: run } = fixture(t);
+  const file = path.join(home, '.claude/settings.local.json');
+  const own = { hooks: [{ type: 'command', command: 'my-worktree' }] };
+  // Hooks for other events stay, and the missing ones are added.
+  const stop = [{ hooks: [{ type: 'command', command: 'say done' }] }];
+  fs.writeFileSync(
+    file,
+    JSON.stringify({ worktree: { baseRef: 'head' }, hooks: { Stop: stop } }),
+  );
+  assert.match(
+    run('validate', { failure: true }),
+    /settings\.local\.json doesn't have Ultrahome's worktree hooks/,
+  );
+  run('setup');
+  assert.deepEqual(read(file).hooks, { Stop: stop, ...hooks });
+  // A WorktreeCreate hook of the user's own wins, and needs nothing else.
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      worktree: { baseRef: 'head' },
+      hooks: { WorktreeCreate: [own] },
+    }),
+  );
+  run('setup');
+  run('validate');
+  assert.deepEqual(read(file).hooks, { WorktreeCreate: [own] });
 });

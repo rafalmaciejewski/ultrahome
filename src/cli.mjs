@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Command, InvalidArgumentError } from 'commander';
 import { add } from './add.mjs';
@@ -8,35 +8,23 @@ import { completionScript } from './completion.mjs';
 import { fetch } from './fetch.mjs';
 import { setDefaultBranch, setDefaultBranches } from './default-branch.mjs';
 import { init } from './init.mjs';
-import { findConfig } from './config.mjs';
-import { stat } from './filesystem.mjs';
 import { move } from './move.mjs';
 import { remove } from './remove.mjs';
 import { run } from './run.mjs';
+import { findHome } from './preflight.mjs';
 import { pull } from './pull.mjs';
-import { marked, warn } from './report.mjs';
+import { done, marked, nameWidth, note, report, row, warn } from './report.mjs';
 import { setup } from './setup.mjs';
 import { status } from './status.mjs';
 import { checkForUpdate, shouldCheck, updateNotice } from './update.mjs';
 import { validate } from './validate.mjs';
-
-// Finds the home, the nearest Git repository with a config at its top, and
-// where in it the command runs, as a path from its root.
-function findHome() {
-  const cwd = realpathSync(process.cwd());
-  for (let directory = cwd; ; directory = path.dirname(directory)) {
-    if (stat(path.join(directory, '.git')) && findConfig(directory))
-      return {
-        root: directory,
-        cwd,
-        here: path.relative(directory, cwd) || '.',
-      };
-    if (directory === path.dirname(directory)) break;
-  }
-  throw new Error(
-    'No home found: no Git repository above here has a .ultrahome.json. Run npx ultrahome init to create one.',
-  );
-}
+import {
+  createWorktree,
+  listWorktrees,
+  removalMessages,
+  removeWorktree,
+  worktreeHook,
+} from './worktrees.mjs';
 
 // Turns a project path given from the current directory into one from the
 // home root. It resolves `.`, `..`, and absolute paths, so `./team/api`
@@ -260,6 +248,63 @@ program
 // A newer release that an earlier run found, told after the command's own
 // output.
 const latest = shouldCheck(version) ? checkForUpdate(version) : undefined;
+const worktree = program
+  .command('worktree')
+  .description(
+    'Manage worktrees of a space: a directory shaped like the space, with a Git worktree of each project it links',
+  );
+
+worktree
+  .command('add')
+  .description(
+    'Create a worktree of the current space (the whole home from its root), and print its path',
+  )
+  .argument('<name>', 'Name of the worktree, and of its branch worktree-<name>')
+  .action((name) => {
+    const { root, here } = findHome();
+    const { path: dir, skipped } = createWorktree(root, here, name);
+    if (skipped.length)
+      note(`Left out ${skipped.join(', ')}, which isn't cloned`);
+    process.exitCode = report([], `Worktree ${name} is at ${dir}`);
+  });
+
+worktree
+  .command('list')
+  .description("List the home's worktrees")
+  .action(() => {
+    const { root } = findHome();
+    const worktrees = listWorktrees(root);
+    if (!worktrees.length) return note('No worktrees');
+    const width = nameWidth(worktrees.map(({ name }) => name));
+    for (const { name, path: dir, scope, projects } of worktrees) {
+      const from = scope === '.' ? 'the home' : scope;
+      const text = `${dir}, of ${from}, with ${projects.length} project${projects.length === 1 ? '' : 's'}`;
+      process.stdout.write(row(name, done(text), width));
+    }
+  });
+
+worktree
+  .command('remove')
+  .alias('rm')
+  .description(
+    'Remove a worktree, unless something in it is uncommitted, with its unchanged branches',
+  )
+  .argument('<name>', 'Name of the worktree')
+  .action((name) => {
+    const { root } = findHome();
+    const messages = removalMessages(name, removeWorktree(root, name));
+    if (messages.branches) note(messages.branches);
+    process.exitCode = messages.kept
+      ? report([messages.kept])
+      : report([], `Removed worktree ${name}`);
+  });
+
+// Claude Code runs this for its WorktreeCreate and WorktreeRemove hooks,
+// which setup adds to the home's local settings.
+program.command('worktree-hook', { hidden: true }).action(() => {
+  process.exitCode = worktreeHook(JSON.parse(readFileSync(0, 'utf8')));
+});
+
 program
   .command('completion')
   .description('Print a completion script for bash, zsh, or fish')

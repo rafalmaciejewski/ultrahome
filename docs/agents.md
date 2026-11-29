@@ -54,28 +54,35 @@ Each project has one checkout, and every space that links the project shares
 it. So two sessions that change the same project, from one space or from
 several, edit the same files on the same branch.
 
-To change a project in parallel, give each session its own worktree of it.
-Create the worktree inside the project's checkout, where the space's Claude
-Code settings already allow edits, and keep Git from listing it there. From
-the home root or a space that links `payments`:
+To work in parallel, give each session a worktree: start it with
+`claude --worktree <name>` (`-w`) from a space. `setup` adds hooks to the
+home's local Claude Code settings so that Ultrahome creates the worktree,
+for subagents with `isolation: "worktree"` too. A worktree of a space is a
+directory beside the home, at `<home>.worktrees/<name>`, shaped like the
+space:
 
-```sh
-echo /.worktrees/ >> payments/.git/info/exclude
-git -C payments worktree add .worktrees/refunds -b refunds
-```
+- A Git worktree of each project the space and its subspaces link, on the
+  branch `worktree-<name>`, started from the project's current commit.
+- Copies of the space's own files, such as its `AGENTS.md`, `CLAUDE.md`, and
+  Claude Code settings, so the session gets the space's instructions.
 
-The first line is needed once per checkout. The space's links still point to
-the main checkout, so tell the agent to work in `payments/.worktrees/refunds`
-and to search it by that path. For a change across several projects, create
-a worktree on the same branch in each. Once the branch is pushed, remove the
-worktree with `git -C payments worktree remove .worktrees/refunds`.
+From the home root, a worktree has every project, linked into the spaces.
+For other agents, `npx ultrahome worktree add <name>` creates the same
+worktree from a space and prints its path.
 
-Don't use Claude Code's own worktrees, such as `claude --worktree`, in the
-home. Claude Code creates them from the repository the session starts in,
-which in a space is the home. So the session starts at the root of a copy of
-the home that has none of its projects. `setup` also stops Claude Code from
-fetching the home when it creates one, because that fetch skips Ultrahome's
-fetch guard. See [Security](security.md).
+When Claude Code removes a worktree, or you run `npx ultrahome worktree
+remove <name>`, Ultrahome deletes each project's worktree, and its branch
+if nothing new was committed on it. It keeps the whole worktree while a
+project in it has uncommitted changes, or the copies of the space's files
+were edited or added to, and says what's left. Branches with new commits
+stay, so push or merge them as usual. Claude Code doesn't remove a
+subagent's worktree, or a worktree from `claude -p`, so remove those with
+`worktree remove`, and see what's there with `worktree list`.
+
+A `WorktreeCreate` hook of your own in the home's
+`.claude/settings.local.json` replaces Ultrahome's, and `setup` leaves it
+alone. Ultrahome's hook runs `npx --yes ultrahome@latest worktree-hook`, so
+a global install that's out of date can't get in its way.
 
 ## Searching the workspace
 

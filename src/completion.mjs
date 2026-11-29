@@ -11,24 +11,25 @@ function brief(text) {
     .trim();
 }
 
-// Each command of `program`, with its names, description, and options.
+// Each command that `program` shows in its help, with its names,
+// description, options, and the names of its own commands, if it has any.
 function commands(program) {
-  const list = program.commands.map((command) => ({
+  const help = program.createHelp();
+  return help.visibleCommands(program).map((command) => ({
     names: [command.name(), ...command.aliases()],
     description: brief(command.description()),
-    options: command.options.map((option) => ({
-      flags: [option.short, option.long].filter(Boolean),
-      long: option.long,
-      description: brief(option.description),
-      value: option.required || option.optional,
-    })),
+    options: command.options
+      .filter((option) => !option.hidden)
+      .map((option) => ({
+        flags: [option.short, option.long].filter(Boolean),
+        description: brief(option.description),
+        value: option.required || option.optional,
+      })),
+    subcommands: help
+      .visibleCommands(command)
+      .filter((sub) => sub.name() !== 'help')
+      .flatMap((sub) => [sub.name(), ...sub.aliases()]),
   }));
-  list.push({
-    names: ['help'],
-    description: 'Show help for the CLI or a command',
-    options: [],
-  });
-  return list;
 }
 
 const quote = (text) => `'${text.replaceAll("'", "'\\''")}'`;
@@ -36,15 +37,15 @@ const quote = (text) => `'${text.replaceAll("'", "'\\''")}'`;
 function bash(list) {
   const names = list.flatMap(({ names }) => names).join(' ');
   const cases = list
-    .map(({ names, options }) => {
+    .map(({ names, options, subcommands }) => {
       const flags = [...options.flatMap(({ flags }) => flags), '--help'];
-      return `    ${names.join('|')}) options=${quote(flags.join(' '))} ;;`;
+      return `    ${names.join('|')}) options=${quote(flags.join(' '))} subcommands=${quote(subcommands.join(' '))} ;;`;
     })
     .join('\n');
   return `# Bash completion for ultrahome. Load it with:
 #   eval "$(npx ultrahome completion bash)"
 _ultrahome() {
-  local current=\${COMP_WORDS[COMP_CWORD]} options=''
+  local current=\${COMP_WORDS[COMP_CWORD]} options='' subcommands=''
   if [ "$COMP_CWORD" -eq 1 ]; then
     COMPREPLY=($(compgen -W ${quote(`${names} --help --version`)} -- "$current"))
     return
@@ -54,6 +55,8 @@ ${cases}
   esac
   if [[ $current == -* ]]; then
     COMPREPLY=($(compgen -W "$options" -- "$current"))
+  elif [ "$COMP_CWORD" -eq 2 ] && [ -n "$subcommands" ]; then
+    COMPREPLY=($(compgen -W "$subcommands" -- "$current"))
   else
     # Nothing here, so Bash completes file names.
     COMPREPLY=()
@@ -72,7 +75,7 @@ function zsh(list) {
     )
     .join('\n');
   const cases = list
-    .map(({ names, options }) => {
+    .map(({ names, options, subcommands }) => {
       const specs = options.map(({ flags, description, value }) => {
         // -f and --force are one option, so either hides the other.
         const names =
@@ -82,6 +85,8 @@ function zsh(list) {
         const argument = value ? `:${flags.at(-1).replace(/^-+/, '')}:` : '';
         return `${names}${quote(`[${escape(description)}]${argument}`)}`;
       });
+      if (subcommands.length)
+        specs.push(quote(`1:command:(${subcommands.join(' ')})`));
       return `    ${names.join('|')}) _arguments ${[...specs, "'*:file:_files'"].join(' ')} ;;`;
     })
     .join('\n');
@@ -114,7 +119,11 @@ function fish(list) {
     '# Fish completion for ultrahome. Load it with:',
     '#   npx ultrahome completion fish | source',
   ];
-  for (const { names, description, options } of list) {
+  for (const { names, description, options, subcommands } of list) {
+    if (subcommands.length)
+      lines.push(
+        `complete -c ultrahome -n ${quote(`__fish_seen_subcommand_from ${names.join(' ')}`)} -a ${quote(subcommands.join(' '))}`,
+      );
     for (const name of names)
       lines.push(
         `complete -c ultrahome -n __fish_use_subcommand -a ${name} -d ${quote(description)}`,

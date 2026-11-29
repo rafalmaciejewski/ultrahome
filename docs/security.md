@@ -45,7 +45,9 @@ The fetch guard has gaps:
   `worktree.baseRef` to `"head"` in the home's local
   `.claude/settings.local.json`, which makes Claude Code start worktrees from
   your local branch without fetching. `validate` warns if you set another
-  base there.
+  base there. With Ultrahome's worktree hooks, which `setup` also adds there,
+  Claude Code doesn't create those worktrees itself, so it doesn't fetch the
+  home for them at all. The hooks run `npx --yes ultrahome@latest worktree-hook`.
 
 ## Reporting a vulnerability
 
