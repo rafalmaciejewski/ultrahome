@@ -11,8 +11,9 @@ import { stat } from './filesystem.mjs';
 import { move } from './move.mjs';
 import { remove } from './remove.mjs';
 import { pull } from './pull.mjs';
-import { marked } from './report.mjs';
+import { marked, warn } from './report.mjs';
 import { setup } from './setup.mjs';
+import { checkForUpdate, shouldCheck, updateNotice } from './update.mjs';
 import { validate } from './validate.mjs';
 
 // Finds the home, the nearest Git repository with a config at its top, and
@@ -197,6 +198,9 @@ program
     process.exitCode = validate(root, here);
   });
 
+// A newer release that an earlier run found, told after the command's own
+// output.
+const latest = shouldCheck(version) ? checkForUpdate(version) : undefined;
 try {
   if (process.argv.length === 2) program.outputHelp();
   else await program.parseAsync();
@@ -205,3 +209,4 @@ try {
   // Set for a command that a signal stopped.
   process.exitCode = error.exitCode ?? 1;
 }
+if (latest) warn(updateNotice(latest, version));

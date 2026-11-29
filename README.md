@@ -60,6 +60,10 @@ Spaces can nest, and each can have its own skills and instructions.
 
 You need macOS or Linux, Git, and Node.js 22.20 or later.
 
+Run Ultrahome with `npx`, as below, rather than installing it globally: `npx
+ultrahome` runs a global install even when it's out of date. Ultrahome tells
+you when a newer version is out.
+
 ### Join an existing home
 
 Clone the home repo, then run from its root:

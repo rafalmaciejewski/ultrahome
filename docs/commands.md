@@ -276,3 +276,14 @@ npx ultrahome --version
 
 `help` shows the commands, or the arguments of one command, as does `--help`
 (`-h`). `--version` (`-v`) prints the version of Ultrahome that runs.
+
+## Updates
+
+Once a day at most, Ultrahome asks the npm registry for its latest version,
+in the background, so the check never slows a command down. When a newer
+version is out, the next command ends with a line that says so. The request
+only names the package, and goes to the registry npm uses.
+
+It doesn't check in CI, when its output isn't a terminal, or when
+`ULTRAHOME_NO_UPDATE_CHECK` or `NO_UPDATE_NOTIFIER` is set. The result is kept
+in `~/.cache/ultrahome`, or under `$XDG_CACHE_HOME` when that's set.
