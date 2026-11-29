@@ -80,4 +80,16 @@ test('status and checkout fetch first with --fetch', (t) => {
     git(path.join(home, 'b'), 'branch', '--show-current'),
     'release',
   );
+
+  // A named branch that's new on the remote tracks it, rather than starting
+  // as a new branch.
+  git(sources.b, 'branch', 'topic');
+  assert.match(
+    ultrahome(['checkout', 'topic', '--fetch', '--only', 'b']),
+    resultLine('✔', 'b', 'switched to topic'),
+  );
+  assert.equal(
+    git(path.join(home, 'b'), 'config', 'branch.topic.remote'),
+    'origin',
+  );
 });

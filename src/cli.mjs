@@ -228,7 +228,11 @@ program
 program
   .command('checkout')
   .description(
-    'Switch every project in the current space (the whole home from its root), or the current project, to its default branch',
+    'Switch every project in the current space (the whole home from its root), or the current project, to its default branch or to a branch you name',
+  )
+  .argument(
+    '[branch]',
+    "Branch to switch to, created at a project's HEAD where it doesn't exist (default: each project's default branch)",
   )
   .option(
     '-f, --force',
@@ -236,12 +240,12 @@ program
   )
   .option(
     '--fetch',
-    'Fetch each project first, to find default branches that are new',
+    'Fetch each project first, to find branches that are new on the remote',
   )
   .option(...ONLY)
-  .action(async (options) => {
+  .action(async (branch, options) => {
     const { root, here } = findHome();
-    process.exitCode = await checkout(root, here, options);
+    process.exitCode = await checkout(root, here, { ...options, branch });
   });
 
 program

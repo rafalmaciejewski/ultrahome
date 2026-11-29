@@ -128,7 +128,7 @@ take `--only <ids>` to work on some of those projects, such as
 | `fetch`                             | Fetch those projects without changing their branches                   |
 | `pull [--force] [--json]`           | Pull every project in the home or the current space                    |
 | `run <command...>`                  | Run a command in each of those projects, several at once               |
-| `checkout [--force] [--fetch]`      | Switch those projects to their default branches                        |
+| `checkout [branch] [--force]`       | Switch those projects to their default branches, or to a branch        |
 | `default-branch [branch]`           | Set the current project's default branch                               |
 | `set-default-branches [branch]`     | Set every project's default branch, from the home root                 |
 | `validate [--json]`                 | Check the home without changing anything                               |

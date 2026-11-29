@@ -277,23 +277,39 @@ with an error when the command fails in any project.
 ## checkout
 
 ```sh
-npx ultrahome checkout [--force]
+npx ultrahome checkout [branch] [--force] [--fetch]
 ```
 
-Switches every project to its default branch, in the same projects that
-[`pull`](#pull) works on. A project's default branch is its `defaultBranch` in
-`.ultrahome.json`, or else the branch that its remote's `HEAD` points to,
+Switches every project to its default branch, or to a branch you name, in the
+same projects that [`pull`](#pull) works on. A project's default branch is its
+`defaultBranch` in `.ultrahome.json`, or else the branch that its remote's `HEAD` points to,
 such as `origin/main`. It uses the remote that points to the project's
 repository, so a fork setup that keeps the project as `upstream` switches to
 `upstream`'s default branch. When there's no local branch of that name yet,
 `checkout` creates one that tracks the remote's.
 
-`checkout` doesn't fetch unless you add `--fetch`, which finds a default
-branch that's new on the remote. It works on several projects at once and
-gives each a line, like [`pull`](#pull). It skips a project that has uncommitted changes
-to tracked files. With `--force`, it switches those projects too: Git carries
-the changes over to the default branch, and refuses to switch a project when
-that would overwrite them.
+With `[branch]`, each project switches to that branch, such as one for a
+feature that spans the space's projects:
+
+```sh
+npx ultrahome checkout feature/gift-cards
+```
+
+A project that has the branch locally switches to it, and one whose remote
+has it gets a local branch that tracks the remote's. Any other project gets
+it as a new branch, starting at the commit it's on and tracking nothing, so
+run `npx ultrahome checkout` first to start every new branch from its
+project's default branch.
+
+`checkout` doesn't fetch unless you add `--fetch`, which finds a branch
+that's new on the remote. Without it, a branch that a teammate pushed since
+your last fetch starts as a new branch instead.
+
+It works on several projects at once and gives each a line, like
+[`pull`](#pull). It skips a project that has uncommitted changes to tracked
+files. With `--force`, it switches those projects too: Git carries the changes
+over to the branch, and refuses to switch a project when that would overwrite
+them.
 
 ## default-branch
 

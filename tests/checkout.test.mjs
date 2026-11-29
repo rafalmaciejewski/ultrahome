@@ -156,3 +156,105 @@ test('checkout skips projects it cannot switch, and --force switches uncommitted
     'local change\n',
   );
 });
+
+test('checkout <branch> switches each project to the branch, and creates it where needed', (t) => {
+  const { home, git, commit, source, config, command, ultrahome } = fixture(t);
+  const a = source('a');
+  const b = source('b');
+  const c = source('c');
+  // b's remote has the branch, with a commit of its own.
+  git(b, 'switch', '-q', '-c', 'feature/x');
+  fs.writeFileSync(path.join(b, 'remote.txt'), 'remote\n');
+  commit(b);
+  git(b, 'switch', '-q', '-');
+  config({
+    projects: { a: { remote: a }, b: { remote: b }, c: { remote: c } },
+    spaces: { team: { projects: ['a', 'b'] }, other: { projects: ['c'] } },
+  });
+  command('setup');
+  const dir = (id) => path.join(home, id);
+  const branch = (id) => git(dir(id), 'branch', '--show-current');
+  const main = branch('a');
+  // a has the branch locally, and c is on a branch of its own with a commit
+  // of its own, where the new branch starts.
+  git(dir('a'), 'branch', 'feature/x');
+  git(dir('c'), 'switch', '-q', '-c', 'wip');
+  fs.writeFileSync(path.join(dir('c'), 'wip.txt'), 'wip\n');
+  commit(dir('c'));
+  const wip = git(dir('c'), 'rev-parse', 'HEAD');
+
+  const output = ultrahome(['checkout', 'feature/x']);
+  assert.match(output, resultLine('✔', 'a', 'switched to feature/x'));
+  assert.match(output, resultLine('✔', 'b', 'switched to feature/x'));
+  assert.match(
+    output,
+    resultLine('✔', 'c', 'switched to new branch feature/x'),
+  );
+  assert.match(output, /^✔ Checked out feature\/x in 3 projects$/m);
+  assert.deepEqual(['a', 'b', 'c'].map(branch), Array(3).fill('feature/x'));
+  // b's tracks the remote's, and c's starts where it was and tracks nothing.
+  assert.equal(git(dir('b'), 'config', 'branch.feature/x.remote'), 'origin');
+  assert.ok(fs.existsSync(path.join(dir('b'), 'remote.txt')));
+  assert.equal(git(dir('c'), 'rev-parse', 'HEAD'), wip);
+  assert.equal(
+    git(dir('c'), 'config', '--default', '', 'branch.feature/x.remote'),
+    '',
+  );
+
+  // Again, each is there already. Without a branch, back to the defaults.
+  assert.match(
+    ultrahome(['checkout', 'feature/x']),
+    resultLine('✔', 'c', 'already on feature/x'),
+  );
+  ultrahome(['checkout']);
+  assert.deepEqual(['a', 'b', 'c'].map(branch), Array(3).fill(main));
+
+  // From a space, its projects, with --only too. A project with
+  // uncommitted changes is skipped, with the command that switches it.
+  fs.writeFileSync(path.join(dir('b'), 'README.md'), 'local change\n');
+  const skipped = ultrahome(['checkout', 'feature/y'], {
+    dir: path.join(home, 'team'),
+    failure: true,
+  });
+  assert.match(
+    skipped,
+    resultLine('✔', 'a', 'switched to new branch feature/y'),
+  );
+  assert.match(
+    skipped,
+    resultLine(
+      '–',
+      'b',
+      'has uncommitted changes. Commit or stash them, or run npx ultrahome checkout --force feature/y.',
+    ),
+  );
+  assert.match(
+    skipped,
+    /^– Checked out feature\/y in 1 of 2 projects, 1 skipped$/m,
+  );
+  assert.equal(branch('c'), main);
+  // --force carries the changes over to the new branch.
+  ultrahome(['checkout', '--force', 'feature/y', '--only', 'b'], {
+    dir: path.join(home, 'team'),
+  });
+  assert.equal(branch('b'), 'feature/y');
+  assert.equal(
+    fs.readFileSync(path.join(dir('b'), 'README.md'), 'utf8'),
+    'local change\n',
+  );
+
+  // A name Git wouldn't take for a branch changes nothing.
+  for (const name of ['a..b', 'HEAD'])
+    assert.match(
+      ultrahome(['checkout', name], { failure: true }),
+      new RegExp(
+        `^✖ ${name.replaceAll('.', '\\.')} isn't a valid branch name\\.$`,
+        'm',
+      ),
+    );
+  assert.deepEqual(['a', 'b', 'c'].map(branch), [
+    'feature/y',
+    'feature/y',
+    main,
+  ]);
+});
