@@ -74,11 +74,30 @@ export function jsonEditor(source) {
   const set = (keys, value) => {
     text = applyEdits(text, modify(text, keys, value, { formattingOptions }));
   };
+  // Removes the property or array item at `keys`, keeping the others as
+  // they are. (jsonc-parser reformats the item after it, or without
+  // formatting options, can join it to the bracket or break an array.) The
+  // first item goes up to where the next one starts, any other with the
+  // comma before it, and an only item leaves its brackets empty.
+  const remove = (keys) => {
+    const node = findNodeAtLocation(parseTree(text), keys);
+    if (!node) return;
+    const item = node.parent.type === 'property' ? node.parent : node;
+    const { children } = item.parent;
+    const index = children.indexOf(item);
+    const end = (node) => node.offset + node.length;
+    const [from, to] =
+      children.length === 1
+        ? [item.parent.offset + 1, end(item.parent) - 1]
+        : index === 0
+          ? [item.offset, children[1].offset]
+          : [end(children[index - 1]), end(item)];
+    text = text.slice(0, from) + text.slice(to);
+  };
   return {
     set,
     append: (keys, value) => set([...keys, -1], value),
-    // jsonc-parser removes a property or array item set to undefined.
-    remove: (keys) => set(keys, undefined),
+    remove,
     toString: () => text,
   };
 }

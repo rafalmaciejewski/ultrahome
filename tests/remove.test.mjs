@@ -46,6 +46,43 @@ test('remove deletes a link, keeps its checkout and formatting, and updates igno
   assert.equal(git(home, 'check-ignore', 'a'), 'a');
 });
 
+test('remove keeps the formatting of the rest of the config', (t) => {
+  const { home, read, source, command, ultrahome } = fixture(t);
+  const remotes = Object.fromEntries(
+    ['a', 'b', 'c'].map((id) => [id, JSON.stringify(source(id))]),
+  );
+  const remote = (id) => remotes[id];
+  const before = `{
+  "version": 1,
+  "projects": {
+    "a": { "remote": ${remote('a')} },
+    "b": { "remote": ${remote('b')} },
+    "c": { "remote": ${remote('c')} }
+  },
+  "spaces": {
+    "team": { "projects": ["a", "b", "c"] },
+    "other": {
+      "projects": [
+        "b",
+        "c"
+      ]
+    }
+  }
+}
+`;
+  fs.writeFileSync(path.join(home, '.ultrahome.json'), before);
+  command('setup');
+  for (const entry of ['team/a', 'team/c', 'other/b', 'a'])
+    ultrahome(['remove', entry]);
+  assert.equal(
+    read(),
+    before
+      .replace(`    "a": { "remote": ${remote('a')} },\n`, '')
+      .replace('["a", "b", "c"]', '["b"]')
+      .replace('        "b",\n        "c"', '        "c"'),
+  );
+});
+
 test('remove keeps the checkout and says how to delete it', (t) => {
   const { home, git, read, source, config, ultrahome, command } = fixture(t);
   config({ projects: { busy: { remote: source('source-busy') } } });
