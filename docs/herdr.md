@@ -59,9 +59,9 @@ Right-click a space in a home for Ultrahome's menu:
 
 - **Open project** opens one of the space's projects or subspaces, or from
   the root any project or top-level space, as a new space.
-- **Status** opens a panel listing each project with its branch, how far
-  it is from its upstream, and its uncommitted changes. **Refresh** checks
-  again, and **Fetch** fetches each project first.
+- **Status** opens a panel listing each project, and then the home, with
+  its branch, how far it is from its upstream, and its uncommitted changes.
+  **Refresh** checks again, and **Fetch** fetches each one first.
 - **Fetch**, **Pull**, and **Checkout** run in the background. The space's
   row says `pulling…` while they run, and a notification then says how it
   went, such as "Pulled 12 projects". Click it for the output of the last

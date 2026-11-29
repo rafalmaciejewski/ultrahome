@@ -124,7 +124,7 @@ take `--only <ids>` to work on some of those projects, such as
 | `remove <path>`                     | Remove a space link, or a project from the home (alias `rm`)           |
 | `move <path> <destination>`         | Move a project into another space, creating it if needed (alias `mv`)  |
 | `setup`                             | Clone projects, create links and agent files, and validate             |
-| `status [--fetch] [--json]`         | Show each project's branch and changes, in the home or current space   |
+| `status [--fetch] [--json]`         | Show the branch and changes of the home and each project in it         |
 | `fetch`                             | Fetch those projects without changing their branches                   |
 | `pull [--force] [--json]`           | Pull every project in the home or the current space                    |
 | `run <command...>`                  | Run a command in each of those projects, several at once               |

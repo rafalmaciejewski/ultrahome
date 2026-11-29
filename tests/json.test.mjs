@@ -52,6 +52,19 @@ test('status, pull, and validate print their results as JSON', (t) => {
     conflicts: 0,
   });
   assert.equal(status.value.projects[1].branch, null);
+  // The home has no commits or remote yet, so it has nothing to fetch.
+  assert.deepEqual(status.value.home, {
+    status: 'warning',
+    message: `${main}, no upstream, 5 untracked files`,
+    branch: main,
+    commit: null,
+    upstream: null,
+    ahead: 0,
+    behind: 0,
+    changed: 0,
+    untracked: 5,
+    conflicts: 0,
+  });
   assert.deepEqual(status.value.projects[2], {
     id: 'missing',
     status: 'failed',
@@ -71,10 +84,11 @@ test('status, pull, and validate print their results as JSON', (t) => {
   assert.match(failing.value.issues.join('\n'), /Missing checkout missing/);
   assert.deepEqual(failing.value.warnings, []);
 
-  // A space with nothing wrong.
+  // A space with no projects still has the home. --only leaves it out.
   fs.mkdirSync(path.join(home, 'empty'));
-  assert.deepEqual(json(path.join(home, 'empty'), ['status']), {
-    code: 0,
-    value: { ok: true, projects: [] },
-  });
+  const empty = json(path.join(home, 'empty'), ['status']);
+  assert.equal(empty.code, 0);
+  assert.deepEqual(Object.keys(empty.value), ['ok', 'home', 'projects']);
+  assert.deepEqual(empty.value.projects, []);
+  assert.deepEqual(json(home, ['status', '--only', 'a']).value.home, undefined);
 });

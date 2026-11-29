@@ -11,6 +11,7 @@ import {
   statusSummary,
   summary,
 } from '../herdr/app/mods/ultrahome/results.js';
+import { summaryText } from '../src/status.mjs';
 
 test("runs npx in the person's shell, past what its startup prints", (t) => {
   const dir = fs.mkdtempSync(path.join(tmpdir(), 'uh-shell-'));
@@ -126,4 +127,23 @@ test("the status panel shows each project's state", () => {
   );
   assert.equal(statusSummary([clean]), 'The project is clean and up to date');
   assert.equal(statusSummary([]), 'No projects here');
+
+  // With the home, it ends as status does.
+  for (const home of [undefined, { status: 'done' }, { status: 'warning' }])
+    for (const [clean, total] of [
+      [0, 0],
+      [1, 1],
+      [2, 2],
+      [0, 2],
+      [1, 3],
+    ]) {
+      if (!total && !home) continue;
+      const projects = Array.from({ length: total }, (_, index) => ({
+        status: index < clean ? 'done' : 'warning',
+      }));
+      assert.equal(
+        statusSummary(projects, home),
+        summaryText(clean, total, home),
+      );
+    }
 });

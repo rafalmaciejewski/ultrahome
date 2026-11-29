@@ -5,9 +5,11 @@ import { done, failed } from './report.mjs';
 
 // Each project fetches the remote that points to its repository, which is
 // also the one checkout takes the default branch from, so a fork setup that
-// keeps the project as `upstream` fetches `upstream`.
-function remoteOf({ checkout, spec }) {
-  return matchingRemote(checkout, spec.remote);
+// keeps the project as `upstream` fetches `upstream`. The home, which has no
+// `spec`, fetches what Git fetches by default: its branch's remote, or
+// `origin`, if it has either. A home with no remotes has nothing to fetch.
+function remoteArgs({ checkout, spec }) {
+  return spec ? [matchingRemote(checkout, spec.remote)] : [];
 }
 
 // How many refs a fetch's output says it updated, such as
@@ -24,7 +26,7 @@ export async function fetchProject(item, background) {
     ...ghCredentials(),
     'fetch',
     '--progress',
-    remoteOf(item),
+    ...remoteArgs(item),
   ]);
   if (!result.ok) return { failure: failed("couldn't fetch", result.message) };
   return { updated: updatedRefs(result.message) };
@@ -34,7 +36,11 @@ export async function fetchProject(item, background) {
 // Returns why it failed, if it did.
 export function fetchInTerminal(item) {
   if (
-    !gitInTerminal(item.checkout, [...ghCredentials(), 'fetch', remoteOf(item)])
+    !gitInTerminal(item.checkout, [
+      ...ghCredentials(),
+      'fetch',
+      ...remoteArgs(item),
+    ])
   )
     return failed("couldn't fetch. See Git's output above.");
 }

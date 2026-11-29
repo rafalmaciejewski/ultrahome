@@ -46,8 +46,9 @@ and makes `layouts/ultrahome.json` from your own main layout.
 - Status opens a 640×420 window: a 38px title bar (the mark, `Status ·
   <space>`, Refresh, Fetch, ✕), a row per project (a dot in `ansi2` when
   clean, `ansi3` with changes, `ansi1` when it failed; its ID, branch,
-  ↑ahead ↓behind, and changes or "clean"), and a footer with the summary and
-  when it checked. Esc closes it.
+  ↑ahead ↓behind, and changes or "clean"), then the same row for the home
+  under its name when `status --json` gives `home`, and a footer with the
+  summary and when it checked. Esc closes it.
 - Fetch, Pull and Checkout run in the background: the space's row shows
   `fetching…`, `pulling…` or `checking out…` in place of its git details,
   then a notification shows the command's summary line ("Pulled 3

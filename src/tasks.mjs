@@ -123,7 +123,9 @@ function gitInBackground(cwd, args, { env, update, running }) {
 
 // Runs `task(item, background, start)` for each of `items`, `jobs` at once,
 // and shows their progress under `verb`, such as "Pulling". Each item has
-// an `id`, and each task resolves to its result (see report.mjs).
+// an `id`, and shows as its `name`, if it has one, or else as its ID. Each
+// task resolves to its result (see report.mjs). Results show as they come,
+// except that an item with `last` set shows its result after all the others.
 // `background(cwd, args, env)` runs Git where it can't prompt, and
 // `start(command, args, options)` starts another process the same way, so a
 // signal stops it too.
@@ -157,7 +159,8 @@ export async function runTasks(
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
   for (const signal of signals) process.on(signal, stop);
   const ids = items.map(({ id }) => id);
-  const shown = progress(ids, { verb, idle, rows, quiet });
+  const names = new Map(items.map(({ id, name = id }) => [id, name]));
+  const shown = progress(ids, { verb, idle, rows, quiet, names });
   // Without output to watch, no one answers a prompt either.
   const canRetry = retry && !quiet && process.stdin.isTTY;
   const queue = [...items];
@@ -181,7 +184,8 @@ export async function runTasks(
       }
       results.set(item.id, result);
       // One that runs again shows its result then.
-      shown.finish(item.id, canRetry && prompted(result) ? undefined : result);
+      const later = item.last || (canRetry && prompted(result));
+      shown.finish(item.id, later ? undefined : result);
     }
   };
   try {
@@ -196,11 +200,18 @@ export async function runTasks(
     error.exitCode = 128 + constants.signals[signaled];
     throw error;
   }
-  if (!canRetry) return results;
-  const width = nameWidth(ids);
-  for (const item of items) {
+  const width = nameWidth([...names.values()]);
+  const show = (item) => {
+    if (rows && !quiet)
+      process.stdout.write(
+        row(names.get(item.id), results.get(item.id), width),
+      );
+  };
+  for (const item of canRetry ? items : []) {
     if (!prompted(results.get(item.id))) continue;
-    console.log(`${verb} ${item.id} again, so Git can prompt you...`);
+    console.log(
+      `${verb} ${names.get(item.id)} again, so Git can prompt you...`,
+    );
     let result;
     try {
       result = await retry(item);
@@ -208,8 +219,9 @@ export async function runTasks(
       result = failed(error.message);
     }
     results.set(item.id, result);
-    if (rows) process.stdout.write(row(item.id, result, width));
+    if (!item.last) show(item);
   }
+  for (const item of items) if (item.last) show(item);
   return results;
 }
 

@@ -206,9 +206,16 @@ and how many files are changed, untracked, or in conflict. A project that's
 clean and in step with its upstream gets a `✔`, and one that needs attention
 gets a `!`, such as one with no upstream branch or a detached `HEAD`.
 
+From the home root or a space, the last line before the summary is the home
+repository's own, under the home's folder name, so you also see changes to
+the home that you haven't committed, and commits that teammates pushed to it.
+After you pull those, run `setup` if they changed `.ultrahome.json`. Inside
+a project, or with `--only`, `status` shows only projects.
+
 Ahead and behind count from your last fetch. With `--fetch`, `status`
-fetches each project first. It exits with an error only when it can't check
-a project, such as one that isn't cloned yet.
+fetches each project first, and the home from its branch's remote, or
+`origin`. It exits with an error only when it can't check a project or the
+home, such as a project that isn't cloned yet.
 
 ## fetch
 
@@ -460,6 +467,10 @@ any `details`, such as Git's error. `status` adds `branch`, `commit`,
 `null` for what doesn't apply, such as the branch of a detached `HEAD`.
 `pull` adds `commits`, how many it pulled. `ok` is false when a project was
 skipped or failed.
+
+`status` also prints `home`, with the same fields as a project but no `id`,
+whenever its text shows the home's line: `{ "ok": ..., "home": {...},
+"projects": [...] }`. `ok` is false when it couldn't check the home either.
 
 `validate` prints `{ "ok": ..., "issues": [...], "warnings": [...] }`.
 

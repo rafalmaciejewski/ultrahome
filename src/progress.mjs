@@ -11,7 +11,8 @@ const SHOW_CURSOR = '\x1b[?25h';
 // a project shows before Git reports progress. In a terminal, it redraws the
 // running projects under an overall bar. Elsewhere, such as in CI or a log,
 // it only prints each result. Either way, it prints the result of each
-// project as it finishes, unless `rows` is off.
+// project as it finishes, unless `rows` is off. `names` maps an ID to the
+// name it shows as, when that differs.
 // With `quiet` set, it shows nothing, for a command that prints JSON.
 export function progress(ids, options, stream = process.stdout) {
   if (options.quiet) return { start() {}, update() {}, finish() {}, stop() {} };
@@ -20,11 +21,15 @@ export function progress(ids, options, stream = process.stdout) {
     : new LineProgress(ids, options, stream);
 }
 
+// The name that project `id` shows as.
+const shownName = (names, id) => names?.get(id) ?? id;
+
 class LineProgress {
-  constructor(ids, { rows = true }, stream) {
+  constructor(ids, { rows = true, names }, stream) {
     this.stream = stream;
     this.rows = rows;
-    this.width = nameWidth(ids);
+    this.names = names;
+    this.width = nameWidth(ids.map((id) => shownName(names, id)));
   }
 
   start() {}
@@ -33,7 +38,9 @@ class LineProgress {
 
   finish(id, result) {
     if (this.rows && result)
-      this.stream.write(row(id, result, this.width, this.stream));
+      this.stream.write(
+        row(shownName(this.names, id), result, this.width, this.stream),
+      );
   }
 
   stop() {}
@@ -49,15 +56,16 @@ function describe({ phase, percent, detail } = {}, idle) {
 }
 
 export class LiveProgress {
-  constructor(ids, { verb, idle = 'Starting', rows = true }, stream) {
+  constructor(ids, { verb, idle = 'Starting', rows = true, names }, stream) {
     this.stream = stream;
+    this.names = names;
     this.verb = verb;
     this.idle = idle;
     this.rows = rows;
     this.total = ids.length;
     this.done = 0;
     this.running = new Map();
-    this.nameWidth = nameWidth(ids);
+    this.nameWidth = nameWidth(ids.map((id) => shownName(names, id)));
     this.frame = 0;
     // The number of lines drawn below the log, which the next draw replaces.
     this.height = 0;
@@ -82,7 +90,8 @@ export class LiveProgress {
     this.running.delete(id);
     this.done++;
     const log = this.rows && result;
-    this.draw(log ? row(id, result, this.nameWidth, this.stream) : '');
+    const name = shownName(this.names, id);
+    this.draw(log ? row(name, result, this.nameWidth, this.stream) : '');
   }
 
   stop() {
@@ -125,7 +134,7 @@ export class LiveProgress {
       return [
         this.fit(width, [
           [`${spinner} `, 'cyan'],
-          [`${this.verb} ${id} `],
+          [`${this.verb} ${shownName(this.names, id)} `],
           ...bar,
           [`  ${describe(status, this.idle)}`, 'dim'],
         ]),
@@ -139,8 +148,11 @@ export class LiveProgress {
     ]);
     const column = this.nameWidth;
     const rows = [...this.running].map(([id, status]) => {
+      const shown = shownName(this.names, id);
       const name =
-        id.length > column ? id.slice(0, column - 1) + '…' : id.padEnd(column);
+        shown.length > column
+          ? shown.slice(0, column - 1) + '…'
+          : shown.padEnd(column);
       const text = describe(status, this.idle);
       return this.fit(width, [[`  ${name}  `], [text, 'dim']]);
     });

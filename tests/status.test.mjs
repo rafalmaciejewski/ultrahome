@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { parseStatus } from '../src/status.mjs';
+import { parseStatus, summaryText } from '../src/status.mjs';
 import { fixture, resultLine } from './helpers.mjs';
 
 test('status shows each project that needs attention, and why', (t) => {
@@ -41,14 +41,107 @@ test('status shows each project that needs attention, and why', (t) => {
   ])
     assert.match(output, line);
   assert.match(output, /^! detached +detached at [0-9a-f]{7}$/m);
-  assert.match(output, /^✖ 1 of 7 projects clean and up to date$/m);
+  // The home has no commits yet.
+  assert.match(
+    output,
+    new RegExp(`^! home +${main}, no upstream, \\d+ untracked files$`, 'm'),
+  );
+  assert.match(
+    output,
+    /^✖ 1 of 7 projects is clean and up to date, but the home isn't$/m,
+  );
 
   // From a space, its projects. Without problems, it succeeds.
   git(dir('behind'), 'pull', '-q');
   assert.match(
     ultrahome(['status'], { dir: path.join(home, 'team') }),
-    /^✔ All 2 projects are clean and up to date$/m,
+    /^! All 2 projects are clean and up to date, but the home isn't$/m,
   );
+});
+
+test('status shows the home last, except in a project or with --only', (t) => {
+  const { home, base, git, commit, source, config, command, ultrahome } =
+    fixture(t);
+  config({
+    projects: { a: { remote: source('a') }, b: { remote: source('b') } },
+    spaces: { team: { projects: ['a'] } },
+  });
+  command('setup');
+  commit(home);
+  const remote = path.join(base, 'home.git');
+  git(base, 'init', '-q', '--bare', remote);
+  git(home, 'remote', 'add', 'origin', remote);
+  const main = git(home, 'branch', '--show-current');
+  git(home, 'push', '-q', '-u', 'origin', main);
+  const lines = (output) => output.split('\n');
+
+  const clean = lines(ultrahome(['status']));
+  assert.match(clean.at(-2), resultLine('✔', 'home', main));
+  assert.equal(
+    clean.at(-1),
+    '✔ The home and all 2 projects are clean and up to date',
+  );
+
+  // A teammate pushes to the home. Fetching finds it.
+  const mate = path.join(base, 'mate');
+  git(base, 'clone', '-q', remote, mate);
+  fs.writeFileSync(path.join(mate, 'NOTES.md'), 'notes\n');
+  commit(mate);
+  git(mate, 'push', '-q');
+  const behind = lines(ultrahome(['status', '--fetch']));
+  assert.match(behind.at(-2), resultLine('!', 'home', `${main}, 1 behind`));
+  assert.equal(
+    behind.at(-1),
+    "! All 2 projects are clean and up to date, but the home isn't",
+  );
+
+  // From a space too, with the space's projects.
+  assert.match(
+    ultrahome(['status'], { dir: path.join(home, 'team') }),
+    /^! home +.*\n! The project is clean and up to date, but the home isn't$/m,
+  );
+
+  // Not in a project, or with --only, which names projects.
+  for (const [args, dir] of [
+    [['status'], path.join(home, 'a')],
+    [['status', '--only', 'a'], home],
+  ]) {
+    const output = ultrahome(args, { dir });
+    assert.doesNotMatch(output, /home/);
+    assert.match(output, /^✔ The project is clean and up to date$/m);
+  }
+});
+
+test('status sums up the projects and the home', () => {
+  const done = { status: 'done' };
+  const warning = { status: 'warning' };
+  for (const [args, text] of [
+    [[2, 2], 'All 2 projects are clean and up to date'],
+    [[1, 1], 'The project is clean and up to date'],
+    [[1, 3], '1 of 3 projects clean and up to date'],
+    [[2, 2, done], 'The home and all 2 projects are clean and up to date'],
+    [[1, 1, done], 'The home and the project are clean and up to date'],
+    [[1, 3, done], 'The home and 1 of 3 projects are clean and up to date'],
+    [[0, 0, done], 'The home is clean and up to date'],
+    [
+      [2, 2, warning],
+      "All 2 projects are clean and up to date, but the home isn't",
+    ],
+    [
+      [1, 1, warning],
+      "The project is clean and up to date, but the home isn't",
+    ],
+    [
+      [1, 3, warning],
+      "1 of 3 projects is clean and up to date, but the home isn't",
+    ],
+    [
+      [0, 2, warning],
+      "0 of 2 projects are clean and up to date, but the home isn't",
+    ],
+    [[0, 0, warning], "The home isn't clean and up to date"],
+  ])
+    assert.equal(summaryText(...args), text);
 });
 
 test('status reads Git porcelain output', () => {

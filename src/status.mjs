@@ -54,19 +54,43 @@ export function describe(info) {
   return { ...result, status: attention ? 'warning' : 'done', data: info };
 }
 
-// Sums up the projects' states. Returns 1 when some couldn't be checked.
-function summary(results) {
-  const all = [...results.values()];
-  const clean = all.filter(({ status }) => status === 'done').length;
-  const total = results.size;
-  const failures = all.some(({ status }) => status === 'failed');
+// How many of `total` projects are clean and up to date, and whether the
+// home is too, when `home` is its result.
+export function summaryText(clean, total, home) {
+  const all = clean === total;
   const projects = count(total, 'project');
-  const text =
-    clean === total
-      ? `${total === 1 ? 'The project is' : `All ${projects} are`} clean and up to date`
-      : `${clean} of ${projects} clean and up to date`;
-  const status = clean === total ? 'done' : failures ? 'failed' : 'warning';
-  console.log(marked(status, text));
+  const subject = all
+    ? total === 1
+      ? 'The project'
+      : `All ${projects}`
+    : `${clean} of ${projects}`;
+  const verb = (all ? total : clean) === 1 ? 'is' : 'are';
+  if (!home)
+    return all
+      ? `${subject} ${verb} clean and up to date`
+      : `${subject} clean and up to date`;
+  const homeClean = home.status === 'done';
+  if (!total)
+    return `The home ${homeClean ? 'is' : "isn't"} clean and up to date`;
+  return homeClean
+    ? `The home and ${subject[0].toLowerCase()}${subject.slice(1)} are clean and up to date`
+    : `${subject} ${verb} clean and up to date, but the home isn't`;
+}
+
+// Sums up the states of the projects and of the home, if `home` is its
+// result. Returns 1 when one of them couldn't be checked.
+function summary(results, home) {
+  const all = [...results.values(), ...(home ? [home] : [])];
+  const clean = [...results.values()].filter(
+    ({ status }) => status === 'done',
+  ).length;
+  const failures = all.some(({ status }) => status === 'failed');
+  const status = all.every(({ status }) => status === 'done')
+    ? 'done'
+    : failures
+      ? 'failed'
+      : 'warning';
+  console.log(marked(status, summaryText(clean, results.size, home)));
   return failures ? 1 : 0;
 }
 
@@ -79,11 +103,13 @@ async function readStatus(checkout, run) {
 
 // Shows each project's branch, how it compares to its upstream branch as of
 // the last fetch, or a new one if `fetch` is set, and its uncommitted
-// changes, several projects at once.
+// changes, several projects at once. From the home root or a space, it shows
+// the home's own repository the same way, unless `only` names projects.
 export function status(root, here, { fetch = false, json = false, only } = {}) {
   return eachProject(root, here, {
     json,
     only,
+    home: true,
     verb: fetch ? 'Fetching' : 'Checking',
     idle: fetch ? 'Connecting' : undefined,
     stopped: 'Stopped checking projects.',

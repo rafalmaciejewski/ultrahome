@@ -1,5 +1,6 @@
-// The status panel: a window with each project of a space, from `ultrahome
-// status --json` run in the space's folder on its machine. Opened by the
+// The status panel: a window with each project of a space, and the home
+// itself, from `ultrahome status --json` run in the space's folder on its
+// machine. Opened by the
 // menu with props { role: "status", space, machine, home, overlay }. Refresh
 // asks again, Fetch fetches first, ✕ or Esc closes. Drag it to move it.
 
@@ -14,6 +15,7 @@ const time = (date) =>
 export class StatusPanel {
   init(_props, cx) {
     this.projects = null; // status --json's projects, once it has answered
+    this.home = null; // and its home, which it leaves out in a project
     this.error = null;
     this.busy = null; // "Checking…" or "Fetching…" while it runs
     this.at = null; // when it last answered
@@ -41,7 +43,9 @@ export class StatusPanel {
         });
         const out = afterMarker(result.stdout);
         try {
-          this.projects = JSON.parse(out).projects ?? [];
+          const value = JSON.parse(out);
+          this.projects = value.projects ?? [];
+          this.home = value.home ?? null;
           this.error = null;
         } catch {
           this.error =
@@ -79,11 +83,12 @@ export class StatusPanel {
       .child(label);
   }
 
-  row(t, project) {
+  // `key` names the row's element, which is the project's ID unless given.
+  row(t, project, key = `status-${project.id}`) {
     const row = statusRow(project);
     const tone = { done: t.ansi2, warning: t.ansi3, failed: t.ansi1 }[row.tone];
     return h_flex()
-      .id(`status-${row.id}`)
+      .id(key)
       .h(30)
       .flex_none()
       .px(12)
@@ -145,7 +150,7 @@ export class StatusPanel {
     const footer = this.busy
       ? this.busy
       : this.projects
-        ? `${statusSummary(this.projects)}${this.at ? ` · checked at ${time(this.at)}` : ''}`
+        ? `${statusSummary(this.projects, this.home)}${this.at ? ` · checked at ${time(this.at)}` : ''}`
         : '';
     return v_flex()
       .id('ultrahome-status')
@@ -223,6 +228,17 @@ export class StatusPanel {
           )
           .when(!this.error && Boolean(this.projects), (el) =>
             el.children((this.projects ?? []).map((p) => this.row(t, p))),
+          )
+          // The home comes last, as in `status`. Project IDs can't start
+          // with a dot, so its element can't take a project's name.
+          .when(!this.error && Boolean(this.home), (el) =>
+            el.child(
+              this.row(
+                t,
+                { ...this.home, id: home?.name ?? 'Home' },
+                'status-.home',
+              ),
+            ),
           ),
       )
       .child(

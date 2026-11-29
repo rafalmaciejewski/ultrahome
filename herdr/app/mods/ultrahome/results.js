@@ -83,13 +83,28 @@ export function statusRow(project) {
   };
 }
 
-// The status panel's last line, as `status` ends.
-export function statusSummary(projects) {
+// The status panel's last line, as `status` ends, with the home's status
+// when `status --json` gave one.
+export function statusSummary(projects, home) {
   const total = projects.length;
   const clean = projects.filter((p) => p.status === 'done').length;
-  if (!total) return 'No projects here';
-  const all = total === 1 ? 'The project is' : `All ${total} projects are`;
-  return clean === total
-    ? `${all} clean and up to date`
-    : `${clean} of ${total} projects clean and up to date`;
+  if (!total && !home) return 'No projects here';
+  const all = clean === total;
+  const noun = `project${total === 1 ? '' : 's'}`;
+  const subject = all
+    ? total === 1
+      ? 'The project'
+      : `All ${total} ${noun}`
+    : `${clean} of ${total} ${noun}`;
+  const verb = (all ? total : clean) === 1 ? 'is' : 'are';
+  if (!home)
+    return all
+      ? `${subject} ${verb} clean and up to date`
+      : `${subject} clean and up to date`;
+  const homeClean = home.status === 'done';
+  if (!total)
+    return `The home ${homeClean ? 'is' : "isn't"} clean and up to date`;
+  return homeClean
+    ? `The home and ${subject[0].toLowerCase()}${subject.slice(1)} are clean and up to date`
+    : `${subject} ${verb} clean and up to date, but the home isn't`;
 }

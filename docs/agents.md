@@ -100,6 +100,6 @@ agents this.
 ## Reading the workspace's state
 
 An agent can run `npx ultrahome status --json` to see each project's branch,
-how far it is from its upstream branch, and its uncommitted changes, without
-parsing lines meant for people. `pull --json` and `validate --json` work the
+how far it is from its upstream branch, and its uncommitted changes, and the
+same for the home, without parsing lines meant for people. `pull --json` and `validate --json` work the
 same way. See [JSON output](commands.md#json-output).

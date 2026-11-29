@@ -162,7 +162,7 @@ program
 program
   .command('status')
   .description(
-    'Show the branch and changes of every project in the current space (the whole home from its root), or of the current project',
+    'Show the branch and changes of the home and of every project in the current space (the whole home from its root), or of the current project',
   )
   .option('--fetch', 'Fetch each project first')
   .option('--json', 'Print the results as JSON')
