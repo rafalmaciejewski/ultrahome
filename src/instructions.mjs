@@ -37,13 +37,14 @@ directory of links to the projects that one area of work needs.
 ];
 
 // Replaces the home's AGENTS.md only if it still holds what an earlier
-// version wrote, so no one's own guidance is lost.
+// version wrote, so no one's own guidance is lost. Returns whether it did.
 export function updateHomeInstructions(root) {
   const file = path.join(root, 'AGENTS.md');
-  if (!stat(file)?.isFile()) return;
-  if (!OLD_HOME_INSTRUCTIONS.includes(fs.readFileSync(file, 'utf8'))) return;
+  if (!stat(file)?.isFile()) return false;
+  if (!OLD_HOME_INSTRUCTIONS.includes(fs.readFileSync(file, 'utf8')))
+    return false;
   atomic(file, HOME_INSTRUCTIONS);
-  console.log("Updated AGENTS.md, which held an earlier Ultrahome's text");
+  return true;
 }
 
 // Claude Code reads AGENTS.md only while no CLAUDE.md exists in the working

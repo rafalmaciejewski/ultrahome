@@ -10,7 +10,7 @@ import { findConfig } from './config.mjs';
 import { stat } from './filesystem.mjs';
 import { remove } from './remove.mjs';
 import { pull } from './pull.mjs';
-import { printable } from './report.mjs';
+import { marked } from './report.mjs';
 import { setup } from './setup.mjs';
 import { validate } from './validate.mjs';
 
@@ -120,9 +120,9 @@ program
     '-f, --force',
     'Pull projects with uncommitted changes too: Git stashes the changes and applies them again',
   )
-  .action(({ force }) => {
+  .action(async ({ force }) => {
     const { root, here } = findHome();
-    process.exitCode = pull(root, here, { force });
+    process.exitCode = await pull(root, here, { force });
   });
 
 program
@@ -134,9 +134,9 @@ program
     '-f, --force',
     'Switch projects with uncommitted changes too: Git carries the changes over, and refuses to overwrite them',
   )
-  .action(({ force }) => {
+  .action(async ({ force }) => {
     const { root, here } = findHome();
-    process.exitCode = checkout(root, here, { force });
+    process.exitCode = await checkout(root, here, { force });
   });
 
 program
@@ -178,7 +178,7 @@ try {
   if (process.argv.length === 2) program.outputHelp();
   else await program.parseAsync();
 } catch (error) {
-  console.error(printable(error.message));
+  console.error(marked('failed', error.message, process.stderr));
   // Set for a command that a signal stopped.
   process.exitCode = error.exitCode ?? 1;
 }

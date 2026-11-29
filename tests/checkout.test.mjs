@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { fixture } from './helpers.mjs';
+import { fixture, resultLine } from './helpers.mjs';
 
 test('checkout switches the projects of the home, a space, or one project to their default branches', (t) => {
   const { home, git, source, config, command, ultrahome } = fixture(t);
@@ -30,9 +30,9 @@ test('checkout switches the projects of the home, a space, or one project to the
   // From a space, its projects. The config's defaultBranch wins over the
   // remote's default.
   const output = ultrahome(['checkout'], { dir: path.join(home, 'team') });
-  assert.match(output, new RegExp(`^Switching a to ${main}\\.\\.\\.$`, 'm'));
-  assert.match(output, /^Switching b to develop\.\.\.$/m);
-  assert.match(output, /^Ultrahome checkout complete$/m);
+  assert.match(output, resultLine('✔', 'a', `switched to ${main}`));
+  assert.match(output, resultLine('✔', 'b', 'switched to develop'));
+  assert.match(output, /^✔ Checked out the default branch of 2 projects$/m);
   assert.deepEqual(['a', 'b'].map(branch), [main, 'develop']);
   assert.notEqual(branch('c'), main);
 
@@ -58,15 +58,15 @@ test('checkout switches the projects of the home, a space, or one project to the
   // branch stay there.
   git(path.join(home, 'a'), 'switch', '-q', 'feature');
   const all = ultrahome(['checkout']);
-  assert.match(all, /^b is already on develop$/m);
-  assert.match(all, new RegExp(`^c is already on ${main}$`, 'm'));
+  assert.match(all, resultLine('✔', 'b', 'already on develop'));
+  assert.match(all, resultLine('✔', 'c', `already on ${main}`));
   assert.deepEqual(['a', 'b', 'c'].map(branch), [main, 'develop', main]);
 
   // An empty space has nothing to switch.
   fs.mkdirSync(path.join(home, 'empty'));
-  assert.doesNotMatch(
+  assert.match(
     ultrahome(['checkout'], { dir: path.join(home, 'empty') }),
-    /Switching/,
+    /^No projects here$/m,
   );
   command('validate');
 });
@@ -94,13 +94,27 @@ test('checkout skips projects it cannot switch, and --force switches uncommitted
   fs.writeFileSync(file, JSON.stringify(layout));
 
   const output = ultrahome(['checkout'], { failure: true });
-  for (const message of [
-    'Skipped dirty: it has uncommitted changes. Commit or stash them, or run npx ultrahome checkout --force.',
-    'Skipped conflict: it has uncommitted changes.',
-    "Skipped unknown: Ultrahome can't tell its default branch, since origin/HEAD isn't set. Set it with git -C unknown remote set-head origin --auto, or run npx ultrahome default-branch <branch> in unknown.",
-    "Skipped missing-branch: it has no branch nope, locally or from origin. If it's new, run git -C missing-branch fetch origin.",
+  const uncommitted =
+    'has uncommitted changes. Commit or stash them, or run npx ultrahome checkout --force.';
+  for (const line of [
+    resultLine('–', 'dirty', uncommitted),
+    resultLine('–', 'conflict', uncommitted),
+    resultLine(
+      '–',
+      'unknown',
+      "Ultrahome can't tell its default branch, since origin/HEAD isn't set. Set it with git -C unknown remote set-head origin --auto, or run npx ultrahome default-branch <branch> in unknown.",
+    ),
+    resultLine(
+      '–',
+      'missing-branch',
+      "has no branch nope, locally or from origin. If it's new, run git -C missing-branch fetch origin.",
+    ),
   ])
-    assert(output.includes(message), output);
+    assert.match(output, line);
+  assert.match(
+    output,
+    /^– Checked out the default branch of 1 of 5 projects, 4 skipped$/m,
+  );
   // The commands it suggests work from where it runs.
   fs.mkdirSync(path.join(dir('unknown'), 'docs'));
   assert.match(
@@ -125,12 +139,12 @@ test('checkout skips projects it cannot switch, and --force switches uncommitted
 
   // With --force, Git carries changes over, unless it would overwrite them.
   const forced = ultrahome(['checkout', '--force'], { failure: true });
-  assert(
-    forced.includes(
-      "Couldn't switch conflict to " + main + ". See Git's output above.",
-    ),
+  assert.match(
     forced,
+    resultLine('✖', 'conflict', `couldn't switch to ${main}`),
   );
+  // Git's own error goes below the project's line.
+  assert.match(forced, /\n {4}error: .*would be overwritten/);
   assert.equal(branch('dirty'), main);
   assert.equal(
     fs.readFileSync(path.join(dir('dirty'), 'README.md'), 'utf8'),

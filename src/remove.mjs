@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { configEditor, Layout, parseEntry } from './config.mjs';
 import { atomic, stat } from './filesystem.mjs';
-import { inspectHome, keptMessage } from './preflight.mjs';
+import { inspectHome } from './preflight.mjs';
+import { report, shellQuote } from './report.mjs';
 import { disconnectProject } from './setup.mjs';
 import { withLock } from './state.mjs';
 
@@ -35,12 +36,11 @@ export function remove(root, projectPath) {
     atomic(current.file, updated);
     // A link's checkout stays at the home root, which can still use it.
     const target = current.links.get(entry);
+    let summary = `Removed ${entry}`;
     if (target && ![...home.layout.links.values()].includes(target))
-      console.log(
-        `Kept the checkout at ${target}. To delete it, run npx ultrahome remove ${target} from the home root.`,
-      );
+      summary += `, and kept its checkout at ${target}. To remove that too, run npx ultrahome remove ${target} from the home root.`;
     else if (!target && stat(path.join(root, entry)))
-      console.log(keptMessage(entry));
-    return disconnectProject(home, entry);
+      summary += `, and kept its checkout, since Ultrahome doesn't delete checkouts. Push or copy anything you need from it, then run rm -rf ${shellQuote(entry)}.`;
+    return report(disconnectProject(home, entry), summary);
   });
 }

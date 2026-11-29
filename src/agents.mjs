@@ -108,8 +108,11 @@ function plan(layout, state, space) {
 }
 
 // Brings the Claude Code settings of each space in `spaces` in line with
-// its links.
+// its links. Returns the files it updated and the ones it removed, since
+// their spaces link no projects.
 export function syncAgentSettings(layout, state, spaces) {
+  const updated = [];
+  const removed = [];
   for (const space of new Set(spaces)) {
     if (space === '.') continue;
     const { file, stale, text } = plan(layout, state, space);
@@ -122,15 +125,14 @@ export function syncAgentSettings(layout, state, spaces) {
       } catch (error) {
         if (error.code !== 'ENOTEMPTY' && error.code !== 'EEXIST') throw error;
       }
-      console.log(`Removed ${label}, since ${space} links no projects`);
+      removed.push(label);
     } else {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       atomic(file, text);
-      console.log(
-        `Updated ${label} so Claude Code can edit the space's projects`,
-      );
+      updated.push(label);
     }
   }
+  return { updated, removed };
 }
 
 // Claude Code creates worktrees for `claude --worktree` and for subagents.
@@ -158,10 +160,10 @@ function worktreeBase(root) {
 }
 
 // Makes Claude Code base new worktrees of the home on its local HEAD, unless
-// the user chose a base.
+// the user chose a base. Returns whether it updated the settings.
 export function syncWorktreeBase(root) {
   const { file, text, value } = worktreeBase(root);
-  if (value !== undefined) return;
+  if (value !== undefined) return false;
   let updated;
   if (text === undefined) {
     updated = JSON.stringify({ worktree: { baseRef: 'head' } }, null, 2) + '\n';
@@ -172,9 +174,7 @@ export function syncWorktreeBase(root) {
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   atomic(file, updated);
-  console.log(
-    `Updated ${LOCAL_SETTINGS} so Claude Code creates worktrees without fetching`,
-  );
+  return true;
 }
 
 // An issue setup can fix, or a warning about a base the user chose.

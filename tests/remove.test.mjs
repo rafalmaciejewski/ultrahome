@@ -21,7 +21,7 @@ test('remove deletes a link, keeps its checkout and formatting, and updates igno
   );
   command('setup');
   // Another space still links the checkout.
-  assert.doesNotMatch(ultrahome(['remove', 'team/a']), /Kept/);
+  assert.equal(ultrahome(['remove', 'team/a']), '✔ Removed team/a');
   const text = read();
   assert(text.includes('    "other": { "projects": ["a"] }\n'), text);
   assert.deepEqual(JSON.parse(text).spaces, {
@@ -39,7 +39,7 @@ test('remove deletes a link, keeps its checkout and formatting, and updates igno
   // through the rm alias. The last link to a checkout says how to delete it.
   assert.match(
     ultrahome(['rm', 'a/'], { dir: path.join(home, 'other') }),
-    /Kept the checkout at a\. To delete it, run npx ultrahome remove a/,
+    /^✔ Removed other\/a, and kept its checkout at a\. To remove that too, run npx ultrahome remove a from the home root\.$/,
   );
   assert(!exists(path.join(home, 'other/a')));
   command('validate');
@@ -54,7 +54,7 @@ test('remove keeps the checkout and says how to delete it', (t) => {
   fs.writeFileSync(notes, 'work in progress\n');
   assert.match(
     ultrahome(['remove', 'busy']),
-    /busy is no longer in \.ultrahome\.json, and Ultrahome doesn't delete checkouts\. Push or copy anything you need from it, then run rm -rf busy\./,
+    /^✔ Removed busy, and kept its checkout, since Ultrahome doesn't delete checkouts\. Push or copy anything you need from it, then run rm -rf busy\.$/,
   );
   assert.deepEqual(JSON.parse(read()).projects, {});
   assert.equal(fs.readFileSync(notes, 'utf8'), 'work in progress\n');

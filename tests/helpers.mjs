@@ -93,3 +93,10 @@ export function addProject(dir, url, id, localRepo, failure = false) {
 
 export const exists = (file) =>
   fs.lstatSync(file, { throwIfNoEntry: false }) !== undefined;
+
+// Matches the line that reports `text` for project `id` with `mark` (✔ done,
+// – skipped, ✖ failed), whatever the padding after the name.
+export function resultLine(mark, id, text) {
+  const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^${mark} ${escape(id)} +${escape(text)}$`, 'm');
+}

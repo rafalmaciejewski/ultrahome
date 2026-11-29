@@ -1,6 +1,11 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
-import { spacesOf, syncAgentSettings, syncWorktreeBase } from './agents.mjs';
+import {
+  LOCAL_SETTINGS,
+  spacesOf,
+  syncAgentSettings,
+  syncWorktreeBase,
+} from './agents.mjs';
 import { cloneProjects } from './clone.mjs';
 import { META } from './config.mjs';
 import { atomic, stat, temporary } from './filesystem.mjs';
@@ -16,15 +21,17 @@ import {
 import { saveState, withLock } from './state.mjs';
 import { checkedIgnore } from './ignore.mjs';
 import { syncInstructions, updateHomeInstructions } from './instructions.mjs';
-import { report } from './report.mjs';
+import { fail, note, report } from './report.mjs';
 import { validationIssues } from './validate.mjs';
 
-async function connectProjects(root, repos, state, conflicts, errors) {
+// Clones the projects of `repos` that are missing, and records each one
+// that's there. It prints the result of each clone, unless `rows` is off.
+// Returns the projects that are available, and each clone's result.
+async function connectProjects(root, repos, state, conflicts, errors, rows) {
   const available = new Set();
-  const problems = new Map();
   const missing = [];
   for (const [entry, spec] of repos) {
-    if (conflicts.has(entry)) problems.set(entry, conflicts.get(entry));
+    if (conflicts.has(entry)) errors.push(conflicts.get(entry));
     else if (!stat(path.join(root, entry))) missing.push([entry, spec]);
     else {
       if (state.repos.get(entry)?.remote !== spec.remote) {
@@ -36,20 +43,24 @@ async function connectProjects(root, repos, state, conflicts, errors) {
   }
   // The fetch guard protects each checkout as soon as it lands, so one that
   // was cloned before an interruption is protected too.
-  const failures = await cloneProjects(root, missing, (entry, spec) => {
-    state.repos.set(entry, { remote: spec.remote });
-    saveState(root, state);
-    syncGuard(root, state);
-    available.add(entry);
-  });
-  for (const [entry, message] of failures)
-    problems.set(entry, `${entry}: ${message}`);
-  for (const entry of repos.keys())
-    if (problems.has(entry)) errors.push(problems.get(entry));
-  return available;
+  const clones = await cloneProjects(
+    root,
+    missing,
+    (entry, spec) => {
+      state.repos.set(entry, { remote: spec.remote });
+      saveState(root, state);
+      syncGuard(root, state);
+      available.add(entry);
+    },
+    { rows },
+  );
+  return { available, clones };
 }
 
+// Creates the links whose checkouts are available, and returns the ones it
+// created.
 function connectLinks(root, links, state, available, conflicts, errors) {
+  const created = [];
   for (const [entry, target] of links) {
     if (conflicts.has(entry)) {
       errors.push(conflicts.get(entry));
@@ -65,21 +76,25 @@ function connectLinks(root, links, state, available, conflicts, errors) {
         fs.symlinkSync(expected, staged);
         fs.renameSync(staged, link);
       });
+      created.push(entry);
     }
     if (state.links.get(entry) !== expected) {
       state.links.set(entry, expected);
       saveState(root, state);
     }
   }
+  return created;
 }
 
+// Removes the links that the layout no longer has, and returns them.
 function removeObsoleteLinks(root, state, desired, errors, selected) {
+  const removed = [];
   for (const [entry, value] of state.links) {
     if (desired.has(entry) || !selected(entry)) continue;
     const link = path.join(root, entry);
     if (matchesLink(link, value)) {
       fs.unlinkSync(link);
-      console.log(`Removed link ${entry}`);
+      removed.push(entry);
     } else if (stat(link)) {
       errors.push(
         `${entry}: obsolete path was changed locally. Inspect it before removing it`,
@@ -89,6 +104,7 @@ function removeObsoleteLinks(root, state, desired, errors, selected) {
     state.links.delete(entry);
     saveState(root, state);
   }
+  return removed;
 }
 
 // Ultrahome never deletes checkouts. It forgets the ones the layout dropped
@@ -104,18 +120,20 @@ function forgetRemovedCheckouts(layout, state, selected) {
   }
 }
 
-// Removes the directories of dropped spaces that nothing is left in. Files
-// such as an AGENTS.md keep theirs.
+// Removes the directories of dropped spaces that nothing is left in, and
+// returns them. Files such as an AGENTS.md keep theirs.
 function removeEmptySpaces(root, spaces) {
+  const removed = [];
   for (const space of spaces) {
     try {
       fs.rmdirSync(path.join(root, space));
-      console.log(`Removed space ${space}`);
+      removed.push(`${space}/`);
     } catch (error) {
       if (!['ENOENT', 'ENOTEMPTY', 'EEXIST', 'ENOTDIR'].includes(error.code))
         throw error;
     }
   }
+  return removed;
 }
 
 function writeIgnores(root, ignore, search) {
@@ -123,7 +141,8 @@ function writeIgnores(root, ignore, search) {
   atomic(path.join(root, '.ignore'), search);
 }
 
-// Connects the project at `entry`, which the layout just added.
+// Connects the project at `entry`, which the layout just added, and says in
+// one line what that took.
 export async function connectProject(
   { layout, state, conflicts, ignore, search },
   entry,
@@ -134,22 +153,37 @@ export async function connectProject(
   fs.mkdirSync(path.join(root, path.dirname(entry)), { recursive: true });
   const repos = new Map([[target, layout.repos.get(target)]]);
   const errors = [];
-  const available = await connectProjects(
+  const { available, clones } = await connectProjects(
     root,
     repos,
     state,
     conflicts,
     errors,
+    false,
   );
-  if (entry !== target)
-    connectLinks(root, [[entry, target]], state, available, conflicts, errors);
+  const link = entry === target ? [] : [[entry, target]];
+  const linked = connectLinks(root, link, state, available, conflicts, errors);
   syncAgentSettings(layout, state, spacesOf([entry]));
   syncGuard(root, state);
-  return report('add', errors);
+  const clone = clones.get(target);
+  if (clone?.status === 'failed') {
+    fail(`Couldn't clone ${target}`, clone.details || clone.text);
+    report(errors);
+    return 1;
+  }
+  const space = path.dirname(entry);
+  let summary;
+  if (clone && link.length)
+    summary = `Cloned ${target} and linked it in ${space}`;
+  else if (clone) summary = `Cloned ${target}`;
+  else if (linked.length) summary = `Linked ${target} in ${space}`;
+  else summary = `${target} is already in ${link.length ? space : 'the home'}`;
+  return report(errors, summary);
 }
 
 // Removes the link at `entry`, which the layout no longer has. For a checkout,
-// it only stops managing it: Ultrahome never deletes checkouts.
+// it only stops managing it: Ultrahome never deletes checkouts. Returns what
+// went wrong, if anything.
 export function disconnectProject({ layout, state, search }, entry) {
   const { root } = layout;
   const errors = [];
@@ -161,7 +195,7 @@ export function disconnectProject({ layout, state, search }, entry) {
   // A dropped checkout stays ignored until it's deleted.
   writeIgnores(root, checkedIgnore(root, ignoredPaths(layout, state)), search);
   syncGuard(root, state);
-  return report('remove', errors);
+  return errors;
 }
 
 // Brings the whole home in line with its config. It runs only from the home
@@ -170,31 +204,45 @@ export function disconnectProject({ layout, state, search }, entry) {
 async function applySetup({ layout, state, conflicts, ignore, search }) {
   const { root, links, repos, spaces } = layout;
   const all = () => true;
+  const updated = [];
   writeIgnores(root, ignore, search);
   for (const space of spaces)
     fs.mkdirSync(path.join(root, space), { recursive: true });
-  updateHomeInstructions(root);
-  for (const file of syncInstructions(root, spaces))
-    console.log(`Added ${file} so Claude Code reads AGENTS.md`);
+  if (updateHomeInstructions(root)) updated.push('AGENTS.md');
+  updated.push(...syncInstructions(root, spaces));
   // Before removals, while state still lists dropped checkouts and spaces.
   const dropped = droppedSpaces(layout, state);
-  syncAgentSettings(layout, state, [...spaces, ...dropped]);
+  const settings = syncAgentSettings(layout, state, [...spaces, ...dropped]);
+  updated.push(...settings.updated);
   const errors = [];
-  removeObsoleteLinks(root, state, links, errors, all);
-  const available = await connectProjects(
+  const removed = [
+    ...removeObsoleteLinks(root, state, links, errors, all),
+    ...settings.removed,
+  ];
+  const { available, clones } = await connectProjects(
     root,
     repos,
     state,
     conflicts,
     errors,
+    true,
   );
-  connectLinks(root, links, state, available, conflicts, errors);
+  const linked = connectLinks(root, links, state, available, conflicts, errors);
   forgetRemovedCheckouts(layout, state, all);
-  removeEmptySpaces(root, dropped);
+  removed.push(...removeEmptySpaces(root, dropped));
   writeIgnores(root, checkedIgnore(root, ignoredPaths(layout, state)), search);
   syncGuard(root, state);
-  syncWorktreeBase(root);
-  return report('setup', errors.length ? errors : validationIssues(root));
+  if (syncWorktreeBase(root)) updated.push(LOCAL_SETTINGS);
+  if (linked.length) note(`Linked ${linked.join(', ')}`);
+  if (removed.length) note(`Removed ${removed.join(', ')}`);
+  if (updated.length) note(`Updated ${updated.join(', ')}`);
+  // Clones print their own failures.
+  const failed = [...clones.values()].some(({ status }) => status !== 'done');
+  if (errors.length || failed) {
+    report(errors);
+    return 1;
+  }
+  return report(validationIssues(root), 'Home is set up');
 }
 
 export function setup(root) {

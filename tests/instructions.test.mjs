@@ -36,10 +36,8 @@ test('setup links a CLAUDE.md to each AGENTS.md so Claude Code reads it', (t) =>
   write('misdirected/.claude/CLAUDE.md', '@AGENTS.md\n');
 
   const output = command('setup');
-  assert.match(
-    output,
-    /Added team\/CLAUDE\.md so Claude Code reads AGENTS\.md/,
-  );
+  // One line names every file setup added or changed.
+  assert.match(output, /^ *Updated (?:.*, )?team\/CLAUDE\.md(?:,|$)/m);
   assert.equal(fs.readlinkSync(path.join(home, 'team/CLAUDE.md')), 'AGENTS.md');
   assert.equal(
     fs.readFileSync(path.join(home, 'imported/CLAUDE.md'), 'utf8'),
@@ -95,7 +93,7 @@ test('init and setup replace the AGENTS.md that 1.0.x wrote, but not an edited o
   // 1.0.x wrote the same text, with groups for spaces.
   const old = current.replaceAll('space', 'group');
   assert.notEqual(old, current);
-  const updated = /Updated AGENTS\.md, which held an earlier Ultrahome's text/;
+  const updated = /^ *Updated AGENTS\.md$/m;
 
   fs.writeFileSync(file, old);
   assert.match(command('setup'), updated);

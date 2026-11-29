@@ -110,7 +110,10 @@ test('setup connects available projects and recovers after a failed clone', (t) 
     projects: { a: { remote: a }, b: { remote: b } },
     spaces: { checkout: { projects: ['a', 'b'] } },
   });
-  command('setup', { failure: true });
+  const failed = command('setup', { failure: true });
+  // The failed clone's line holds Git's error, and setup stops there.
+  assert.match(failed, /^✖ b +couldn't clone\n {4}fatal: /m);
+  assert.doesNotMatch(failed, /set up/);
   assert(fs.lstatSync(path.join(home, 'checkout/a')).isSymbolicLink());
   assert(!fs.existsSync(path.join(home, 'checkout/b')));
   const state = JSON.parse(
@@ -118,7 +121,10 @@ test('setup connects available projects and recovers after a failed clone', (t) 
   );
   assert.deepEqual(Object.keys(state.repos), ['a']);
   source('source-b');
-  assert.match(command('setup'), /Cloning b\.\.\.\nCloned b/);
+  assert.match(
+    command('setup'),
+    /^✔ b +cloned\n {2}Linked checkout\/b\n✔ Home is set up$/m,
+  );
   command('validate');
   assert(fs.lstatSync(path.join(home, 'checkout/b')).isSymbolicLink());
 });
@@ -139,7 +145,7 @@ test('setup runs the same effective ignore checks as read-only validation', (t) 
     const message = command(action, { failure: true });
     assert.match(message, /Git does not ignore api\./);
     assert.match(message, /Git does not ignore team\/api\./);
-    assert.doesNotMatch(message, /complete/);
+    assert.doesNotMatch(message, /set up|No problems/);
   }
   fs.unlinkSync(spaceIgnore);
   fs.writeFileSync(rootIgnore, original.replace('/api\n', ''));
@@ -147,7 +153,7 @@ test('setup runs the same effective ignore checks as read-only validation', (t) 
     command('validate', { failure: true }),
     /Managed ignore rules are stale/,
   );
-  assert.match(command('setup'), /Ultrahome setup complete/);
+  assert.match(command('setup'), /^✔ Home is set up$/m);
   assert.equal(fs.readFileSync(rootIgnore, 'utf8'), original);
 });
 

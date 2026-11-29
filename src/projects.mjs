@@ -1,14 +1,8 @@
-import * as fs from 'node:fs';
 import path from 'node:path';
 import { stat } from './filesystem.mjs';
 import { inspectHome, locate, scopedLayout } from './preflight.mjs';
-import { printable, report, shellQuote } from './report.mjs';
-
-// Prints a line before the output of Git, which writes to the terminal on
-// its own. A synchronous write keeps the two in order.
-export function say(text) {
-  fs.writeSync(1, printable(text) + '\n');
-}
+import { failed, note, shellQuote, summarize } from './report.mjs';
+import { runTasks } from './tasks.mjs';
 
 // The Git command for the user to run in the checkout at `entry` from
 // `here`, both paths from the home root.
@@ -26,22 +20,32 @@ function projectsFrom(layout, here) {
   return [...scopedLayout(layout, space).repos.keys()];
 }
 
-// Runs `step(id, checkout, spec, gitHere)` in each project that a command
-// that runs in `here` works on, and reports what it returns: why it skipped
-// the project or failed, if it did. `gitHere` is the Git command for the
+// Runs a step in each project that a command that runs in `here` works on,
+// several at once, and sums up how it went with `past`, such as "Pulled".
+// Each item for `task` and `retry` (see tasks.mjs) has the project's `id`,
+// its `checkout` path and `spec`, and `gitHere`, the Git command for the
 // checkout, for messages. A project that isn't cloned yet, or whose path
-// holds something else, is reported without running `step`.
-export function eachProject(root, here, action, step) {
+// holds something else, fails without running the step.
+export async function eachProject(root, here, { past, task, ...options }) {
   const { layout, conflicts } = inspectHome(root);
-  const issues = [];
-  for (const id of projectsFrom(layout, here)) {
-    const checkout = path.join(root, id);
-    const issue =
-      conflicts.get(id) ??
-      (stat(checkout)?.isDirectory()
-        ? step(id, checkout, layout.repos.get(id), gitIn(here, id))
-        : `Missing checkout ${id}. Run npx ultrahome setup.`);
-    if (issue) issues.push(issue);
+  const items = projectsFrom(layout, here).map((id) => ({
+    id,
+    checkout: path.join(root, id),
+    spec: layout.repos.get(id),
+    gitHere: gitIn(here, id),
+  }));
+  if (!items.length) {
+    note('No projects here');
+    return 0;
   }
-  return report(action, issues);
+  const results = await runTasks(items, {
+    ...options,
+    task(item, background) {
+      if (conflicts.has(item.id)) return failed(conflicts.get(item.id));
+      if (!stat(item.checkout)?.isDirectory())
+        return failed('not cloned yet. Run npx ultrahome setup.');
+      return task(item, background);
+    },
+  });
+  return summarize(results, past);
 }

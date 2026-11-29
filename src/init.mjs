@@ -11,6 +11,7 @@ import {
   syncInstructions,
   updateHomeInstructions,
 } from './instructions.mjs';
+import { note, report } from './report.mjs';
 import { readState, withLock } from './state.mjs';
 
 const emptyConfig =
@@ -54,14 +55,14 @@ export function init(directory) {
     if (!stat(config) || !stat(search)) atomic(search, searchIgnore(root));
     if (!stat(agents))
       fs.writeFileSync(agents, HOME_INSTRUCTIONS, { flag: 'wx' });
-    else updateHomeInstructions(root);
+    else if (updateHomeInstructions(root)) note('Updated AGENTS.md');
     syncInstructions(root, ['.']);
     if (!stat(config)) atomic(config, emptyConfig);
     syncGuard(root, readState(root));
     syncWorktreeBase(root);
-    console.log(
+    return report(
+      [],
       `Initialized a home at ${root}. Add projects with npx ultrahome add <source> [path].`,
     );
-    return 0;
   });
 }

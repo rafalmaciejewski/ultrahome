@@ -7,8 +7,9 @@ import { Writable } from 'node:stream';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { stripVTControlCharacters } from 'node:util';
-import { cloneOutput } from '../src/clone.mjs';
 import { LiveProgress } from '../src/progress.mjs';
+import { done, failed } from '../src/report.mjs';
+import { gitOutput } from '../src/tasks.mjs';
 import { cli, exists, fixture, run } from './helpers.mjs';
 
 test('setup clones more projects than it runs at once', (t) => {
@@ -21,11 +22,12 @@ test('setup clones more projects than it runs at once', (t) => {
     spaces: { team: { projects: ids } },
   });
   const output = command('setup');
+  // Each project gets a line of its own, with the names lined up.
   for (const id of ids) {
-    assert.match(output, new RegExp(`^Cloning ${id}\\.\\.\\.$`, 'm'));
-    assert.match(output, new RegExp(`^Cloned ${id}$`, 'm'));
+    assert.match(output, new RegExp(`^✔ ${id}  cloned$`, 'm'));
     assert(fs.statSync(path.join(home, id, '.git')).isDirectory());
   }
+  assert.match(output, /^✔ Home is set up$/m);
   command('validate');
 });
 
@@ -81,9 +83,9 @@ test(
   },
 );
 
-test('clone output becomes progress updates and an error message', () => {
+test('Git output becomes progress updates and an error message', () => {
   const updates = [];
-  const output = cloneOutput((status) => updates.push(status));
+  const output = gitOutput((status) => updates.push(status));
   output.write("Cloning into '/home/.ultrahome/.staging-x/checkout'...\n");
   output.write('remote: Enumerating objects: 9, done.\nremote: Total 9 (de');
   output.write('lta 0), reused 0 (delta 0)\nReceiving objects:  50% (4/9)\r');
@@ -105,7 +107,7 @@ test('clone output becomes progress updates and an error message', () => {
   assert.equal(output.message(), 'warning: odd\nfatal: gone');
 });
 
-test('live progress fits the terminal and logs finished clones', () => {
+test('live progress fits the terminal and logs each result', () => {
   const frames = [];
   const stream = new Writable({
     write(chunk, encoding, callback) {
@@ -116,6 +118,7 @@ test('live progress fits the terminal and logs finished clones', () => {
   Object.assign(stream, { isTTY: true, columns: 40 });
   const progress = new LiveProgress(
     ['payments', 'a-project-with-a-very-long-name'],
+    { verb: 'Cloning', idle: 'Connecting' },
     stream,
   );
   progress.start('payments');
@@ -127,21 +130,29 @@ test('live progress fits the terminal and logs finished clones', () => {
     fraction: 0.5,
   });
   progress.draw();
-  progress.finish('a-project-with-a-very-long-name', true);
+  progress.finish('a-project-with-a-very-long-name', done('cloned'));
+  progress.finish('payments', failed("couldn't clone", 'fatal: gone'));
   progress.stop();
   const screens = frames.map((frame) =>
     stripVTControlCharacters(frame).replaceAll('\r', '').split('\n'),
   );
-  for (const line of screens.flat()) assert(line.length < 40, line);
   assert.deepEqual(screens[3], [
-    '⠹ Cloning projects ━━━━━━─────────────…',
-    '  payments              Receiving obje…',
-    '  a-project-with-a-ve…  Connecting',
+    '⠹ Cloning 2 projects ━━━━━━───────────…',
+    '  payments                  Receiving …',
+    '  a-project-with-a-very-l…  Connecting',
     '',
   ]);
+  // A finished project's result goes above the live lines, whole, and the
+  // live lines still fit, so no redraw wraps.
   assert.deepEqual(screens[4].slice(0, 2), [
-    'Cloned a-project-with-a-very-long-name',
-    '⠸ Cloning projects ━━━━━━━━━━━━━━━━━━─…',
+    '✔ a-project-with-a-very-long-name  cloned',
+    '⠸ Cloning 2 projects ━━━━━━━━━━━━━━━━━━',
+  ]);
+  for (const line of screens[4].slice(1)) assert(line.length < 40, line);
+  assert.deepEqual(screens[5].slice(0, 3), [
+    "✖ payments                  couldn't clone",
+    '    fatal: gone',
+    '',
   ]);
   assert.equal(frames.at(-1).endsWith('\x1b[?25h'), true);
 });

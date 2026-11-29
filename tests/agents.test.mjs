@@ -89,10 +89,10 @@ test('add and remove update space settings, and remove deletes its own file', (t
   ultrahome(['add', a, 'team/a']);
   assert.deepEqual(directories(home, 'team'), ['../a']);
   command('validate');
-  assert.match(
-    ultrahome(['remove', 'team/a']),
-    /Removed team\/\.claude\/settings\.json, since team links no projects/,
-  );
+  // Its one line leaves out the settings file.
+  const removed = ultrahome(['remove', 'team/a']);
+  assert.match(removed, /^✔ Removed team\/a, and kept its checkout at a\./);
+  assert.doesNotMatch(removed, /settings/);
   assert(!exists(path.join(home, 'team/.claude')));
   command('validate');
   // Other Claude Code files in the space stay.

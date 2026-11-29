@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { fixture } from './helpers.mjs';
+import { fixture, resultLine } from './helpers.mjs';
 
 // A home with projects cloned from local repos that have a develop branch.
 function workspace(t, ids) {
@@ -37,7 +37,7 @@ test('default-branch sets the default branch of the project it runs in', (t) => 
   const a = path.join(home, 'a');
   assert.match(
     ultrahome(['default-branch'], { dir: a }),
-    new RegExp(`^Set the default branch of a to ${main}$`, 'm'),
+    new RegExp(`^✔ Set the default branch of a to ${main}$`, 'm'),
   );
   assert.deepEqual(defaults(), { a: main, b: undefined });
 
@@ -48,7 +48,7 @@ test('default-branch sets the default branch of the project it runs in', (t) => 
   assert.deepEqual(defaults(), { a: 'develop', b: undefined });
   assert.match(
     ultrahome(['default-branch', 'develop'], { dir: a }),
-    /^The default branch of a is already develop$/m,
+    /^✔ The default branch of a is already develop$/m,
   );
   // Another branch by name, which checkout then switches to.
   ultrahome(['default-branch', main], { dir: path.join(home, 'b') });
@@ -78,7 +78,7 @@ test('default-branch refuses branches that clones could not check out', (t) => {
   );
   assert.match(
     ultrahome(['default-branch', 'a..b'], { dir: a, failure: true }),
-    /a\.\.b isn't a valid branch name/,
+    /a can't use a\.\.b, which isn't a valid branch name\./,
   );
   git(a, 'switch', '-q', '--detach');
   assert.match(
@@ -108,11 +108,9 @@ test('set-default-branches sets the default branch of every project from the hom
     workspace(t, ['a', 'b', 'c']);
   git(path.join(home, 'b'), 'switch', '-q', 'develop');
   const output = ultrahome(['set-default-branches']);
-  assert.match(
-    output,
-    new RegExp(`^Set the default branch of a to ${main}$`, 'm'),
-  );
-  assert.match(output, /^Set the default branch of b to develop$/m);
+  assert.match(output, resultLine('✔', 'a', `set to ${main}`));
+  assert.match(output, resultLine('✔', 'b', 'set to develop'));
+  assert.match(output, /^✔ Set the default branch of 3 projects$/m);
   assert.deepEqual(defaults(), { a: main, b: 'develop', c: main });
 
   // A branch by name, for every project that has it. The rest are reported.
@@ -121,8 +119,12 @@ test('set-default-branches sets the default branch of every project from the hom
   const named = ultrahome(['set-default-branches', 'develop'], {
     failure: true,
   });
-  assert.match(named, /^The default branch of b is already develop$/m);
-  assert.match(named, /c has no branch develop from origin/);
+  assert.match(named, resultLine('✔', 'b', 'already develop'));
+  assert.match(named, /^✖ c +has no branch develop from origin/m);
+  assert.match(
+    named,
+    /^✖ Set the default branch of 2 of 3 projects, 1 failed$/m,
+  );
   assert.deepEqual(defaults(), { a: 'develop', b: 'develop', c: main });
 
   // It runs only from the home root.

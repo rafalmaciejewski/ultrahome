@@ -157,15 +157,19 @@ npx ultrahome pull [--force]
 
 Runs `git pull` in every project: from the home root, in all of them, and
 from a space, in the projects that the space and its subspaces link to. From
-inside a project, it pulls only that project. Git's output and prompts go
-straight to your terminal, and your own pull settings, such as
+inside a project, it pulls only that project. Your own pull settings, such as
 `pull.rebase`, apply.
 
+Like `setup`'s clones, it pulls up to six projects at once and shows their
+progress, then gives each project a line: how many commits it pulled, or why
+it skipped or couldn't pull it, with Git's error below. A pull that needs to
+prompt you runs again on its own, where Git and SSH can ask.
+
 `pull` skips a project that isn't on a branch, whose branch has no upstream
-branch, or that has uncommitted changes to tracked files, and lists each one
-it skipped at the end. With `--force`, it pulls projects with uncommitted
-changes too: Git stashes the changes, pulls, and applies them again. If they
-conflict with what it pulled, they stay in the stash, so nothing is lost.
+branch, or that has uncommitted changes to tracked files. With `--force`, it
+pulls projects with uncommitted changes too: Git stashes the changes, pulls,
+and applies them again. If they conflict with what it pulled, they stay in
+the stash, so nothing is lost.
 
 `pull` doesn't clone missing projects, so run `setup` for those. It exits
 with an error when it skipped or couldn't pull any project.
@@ -184,10 +188,11 @@ repository, so a fork setup that keeps the project as `upstream` switches to
 `upstream`'s default branch. When there's no local branch of that name yet,
 `checkout` creates one that tracks the remote's.
 
-`checkout` doesn't fetch. It skips a project that has uncommitted changes to
-tracked files, and lists each one it skipped at the end. With `--force`, it
-switches those projects too: Git carries the changes over to the default
-branch, and refuses to switch a project when that would overwrite them.
+`checkout` doesn't fetch. It works on several projects at once and gives each
+a line, like [`pull`](#pull). It skips a project that has uncommitted changes
+to tracked files. With `--force`, it switches those projects too: Git carries
+the changes over to the default branch, and refuses to switch a project when
+that would overwrite them.
 
 ## default-branch
 
@@ -216,9 +221,9 @@ sets each project's `defaultBranch` to the branch it's on, or to `[branch]`
 for all of them. It runs only from the home root, because it changes every
 project, whichever spaces link to it.
 
-It sets the projects it can in one change to `.ultrahome.json`, and lists the
-others at the end, such as a project that isn't cloned yet or whose remote
-doesn't have the branch.
+It sets the projects it can in one change to `.ultrahome.json`, and gives
+each project a line: the branch it set, or why it couldn't, such as a project
+that isn't cloned yet or whose remote doesn't have the branch.
 
 ## validate
 

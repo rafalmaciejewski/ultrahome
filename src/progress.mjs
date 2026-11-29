@@ -1,54 +1,61 @@
 import { styleText } from 'node:util';
-import { printable } from './report.mjs';
+import { nameWidth, printable, row } from './report.mjs';
 
 const FRAMES = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
 const BAR = 24;
 const HIDE_CURSOR = '\x1b[?25l';
 const SHOW_CURSOR = '\x1b[?25h';
 
-// Shows how the clones of `entries` progress. In a terminal, it redraws the
-// running clones under an overall bar. Elsewhere, such as in CI or a log, it
-// prints a line as each clone starts and finishes.
-export function cloneProgress(entries, stream = process.stdout) {
+// Shows the progress of a step, such as a clone or a pull, that runs in each
+// project of `ids`. `verb` names the step, such as "Cloning", and `idle` what
+// a project shows before Git reports progress. In a terminal, it redraws the
+// running projects under an overall bar. Elsewhere, such as in CI or a log,
+// it only prints each result. Either way, it prints the result of each
+// project as it finishes, unless `rows` is off.
+export function progress(ids, options, stream = process.stdout) {
   return stream.isTTY && process.env.TERM !== 'dumb'
-    ? new LiveProgress(entries, stream)
-    : new LineProgress(stream);
+    ? new LiveProgress(ids, options, stream)
+    : new LineProgress(ids, options, stream);
 }
 
 class LineProgress {
-  constructor(stream) {
+  constructor(ids, { rows = true }, stream) {
     this.stream = stream;
+    this.rows = rows;
+    this.width = nameWidth(ids);
   }
 
-  start(entry) {
-    this.stream.write(`Cloning ${entry}...\n`);
-  }
+  start() {}
 
   update() {}
 
-  finish(entry, cloned) {
-    if (cloned) this.stream.write(`Cloned ${entry}\n`);
+  finish(id, result) {
+    if (this.rows && result)
+      this.stream.write(row(id, result, this.width, this.stream));
   }
 
   stop() {}
 }
 
-// What a clone is doing, such as "Receiving objects 42%, 1.20 MiB | 3.10
-// MiB/s". The details come from the remote, so control characters are
+// What a project's Git is doing, such as "Receiving objects 42%, 1.20 MiB |
+// 3.10 MiB/s". The details come from the remote, so control characters are
 // escaped.
-function describe({ phase, percent, detail } = {}) {
-  if (!phase) return 'Connecting';
+function describe({ phase, percent, detail } = {}, idle) {
+  if (!phase) return idle;
   const share = percent === undefined ? '' : ` ${percent}%`;
   return printable(`${phase}${share}${detail ? `, ${detail}` : ''}`);
 }
 
 export class LiveProgress {
-  constructor(entries, stream) {
+  constructor(ids, { verb, idle = 'Starting', rows = true }, stream) {
     this.stream = stream;
-    this.total = entries.length;
+    this.verb = verb;
+    this.idle = idle;
+    this.rows = rows;
+    this.total = ids.length;
     this.done = 0;
     this.running = new Map();
-    this.nameWidth = Math.min(20, Math.max(...entries.map((e) => e.length)));
+    this.nameWidth = nameWidth(ids);
     this.frame = 0;
     // The number of lines drawn below the log, which the next draw replaces.
     this.height = 0;
@@ -59,21 +66,21 @@ export class LiveProgress {
     this.timer = setInterval(() => this.draw(), 80);
   }
 
-  start(entry) {
-    this.running.set(entry, {});
+  start(id) {
+    this.running.set(id, {});
     this.draw();
   }
 
-  update(entry, status) {
-    this.running.set(entry, status);
+  update(id, status) {
+    this.running.set(id, status);
   }
 
-  // Counts a finished clone, and logs it above the live lines once it
-  // succeeds. Failures are reported at the end.
-  finish(entry, cloned) {
-    this.running.delete(entry);
+  // Counts a finished project, and logs its result above the live lines.
+  finish(id, result) {
+    this.running.delete(id);
     this.done++;
-    this.draw(cloned ? `Cloned ${entry}\n` : '');
+    const log = this.rows && result;
+    this.draw(log ? row(id, result, this.nameWidth, this.stream) : '');
   }
 
   stop() {
@@ -110,31 +117,30 @@ export class LiveProgress {
       ['━'.repeat(filled), 'cyan'],
       ['─'.repeat(BAR - filled), 'dim'],
     ];
-    // A single clone fits on one line.
+    // A single project fits on one line.
     if (this.total === 1) {
-      const [[entry, status]] = this.running;
+      const [[id, status]] = this.running;
       return [
         this.fit(width, [
           [`${spinner} `, 'cyan'],
-          [`Cloning ${entry} `],
+          [`${this.verb} ${id} `],
           ...bar,
-          [`  ${describe(status)}`, 'dim'],
+          [`  ${describe(status, this.idle)}`, 'dim'],
         ]),
       ];
     }
     const header = this.fit(width, [
       [`${spinner} `, 'cyan'],
-      ['Cloning projects '],
+      [`${this.verb} ${this.total} projects `],
       ...bar,
       [` ${this.done}/${this.total}`],
     ]);
     const column = this.nameWidth;
-    const rows = [...this.running].map(([entry, status]) => {
+    const rows = [...this.running].map(([id, status]) => {
       const name =
-        entry.length > column
-          ? entry.slice(0, column - 1) + '…'
-          : entry.padEnd(column);
-      return this.fit(width, [[`  ${name}  `], [describe(status), 'dim']]);
+        id.length > column ? id.slice(0, column - 1) + '…' : id.padEnd(column);
+      const text = describe(status, this.idle);
+      return this.fit(width, [[`  ${name}  `], [text, 'dim']]);
     });
     return [header, ...rows];
   }
