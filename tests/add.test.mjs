@@ -259,6 +259,24 @@ test('add and configs reject URL credentials without storing or echoing them', (
   }
 });
 
+test('add takes a relative local path only when it starts with ./ or ../', (t) => {
+  const { home, git, commit, read, ultrahome } = fixture(t);
+  const lib = path.join(home, 'vendor', 'lib');
+  fs.mkdirSync(lib, { recursive: true });
+  git(lib, 'init', '-q');
+  fs.writeFileSync(path.join(lib, 'README.md'), '# lib\n');
+  commit(lib);
+  // The config keeps the ./ that marks a local path.
+  ultrahome(['add', './vendor/lib']);
+  assert.equal(JSON.parse(read()).projects.lib.remote, './vendor/lib');
+  const before = read();
+  assert.match(
+    ultrahome(['add', 'lib', 'other'], { failure: true }),
+    /lib isn't a clone URL.*\. Start a local path with \.\/ or \.\.\/, such as \.\/lib/,
+  );
+  assert.equal(read(), before);
+});
+
 test('add accepts local paths and every URL form a config accepts', (t) => {
   const { home, read, source, ultrahome, command } = fixture(t);
   const [a, , c, d] = ['a', 'b', 'c', 'd'].map((id) => source(`local-${id}`));

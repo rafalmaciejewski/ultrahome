@@ -79,8 +79,9 @@ an error to give a repository the home already has another name, or to add
 another repository under a name the home already uses.
 
 `<source>` is an HTTP(S) or SSH clone URL, or a local path. A local path is
-relative to where you run `add`, and the config stores it relative to the
-home root.
+absolute, or starts with `./` or `../` and is relative to where you run
+`add`. The config stores a relative path from the home root, such as
+`./vendor/lib` or `../shared/lib`.
 
 If the clone fails, the project stays in the config. Run `add` again, or
 `setup`, to retry.

@@ -17,14 +17,35 @@ import { inspectHome } from './preflight.mjs';
 import { connectProject, restoreConfig } from './setup.mjs';
 import { withLock } from './state.mjs';
 
+// A relative local path starts with ./ or ../, which sets it apart from
+// other sources.
+const RELATIVE = /^\.\.?(?:\/|$)/;
+
+// Checks that `source` is a clone URL, an absolute path, or a relative path
+// that starts with ./ or ../.
+function checkSource(source) {
+  if (
+    !source.trim() ||
+    !isLocalPath(source) ||
+    path.isAbsolute(source) ||
+    RELATIVE.test(source)
+  )
+    return;
+  throw new Error(
+    `${source} isn't a clone URL. Start a local path with ./ or ../, such as ./${source}`,
+  );
+}
+
 // `add` takes a local path relative to where it runs. Configs store it
-// relative to the home root, which is where setup resolves it from.
+// relative to the home root, which is where setup resolves it from, and
+// starting with ./ or ../ as `add` takes it.
 function configRemote(root, cwd, source) {
   if (!isLocalPath(source) || path.isAbsolute(source)) return source;
-  return path
+  const relative = path
     .relative(root, path.resolve(cwd, source))
     .split(path.sep)
     .join('/');
+  return RELATIVE.test(relative) ? relative : `./${relative}`;
 }
 
 // Without a project ID, the project goes in the space that `projectPath`
@@ -58,6 +79,7 @@ function existingId(root, cwd, source) {
 // A path that ends with a slash names only the space, and without a path,
 // the project goes in the space at `cwd`.
 export function add(root, source, projectPath, cwd = root) {
+  checkSource(source);
   const named = projectPath !== undefined && !projectPath.endsWith('/');
   const parsed = parseEntry(
     named ? projectPath : defaultPath(root, projectPath, cwd, source),

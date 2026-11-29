@@ -81,7 +81,7 @@ program
   )
   .argument(
     '<source>',
-    'Git clone URL (HTTP(S) or SSH), or a local path relative to the current directory',
+    'Git clone URL (HTTP(S) or SSH), or a local path: absolute, or relative to the current directory starting with ./ or ../',
   )
   .argument(
     '[path]',
