@@ -19,7 +19,16 @@ import { remove } from './remove.mjs';
 import { run } from './run.mjs';
 import { findHome } from './preflight.mjs';
 import { pull } from './pull.mjs';
-import { done, marked, nameWidth, note, report, row, warn } from './report.mjs';
+import {
+  done,
+  fail,
+  marked,
+  nameWidth,
+  note,
+  report,
+  row,
+  warn,
+} from './report.mjs';
 import { setup } from './setup.mjs';
 import { status } from './status.mjs';
 import { checkForUpdate, shouldCheck, updateNotice } from './update.mjs';
@@ -81,7 +90,7 @@ program
   )
   .argument(
     '<source>',
-    'Git clone URL (HTTP(S) or SSH), or a local path: absolute, or relative to the current directory starting with ./ or ../',
+    'Git clone URL (HTTP(S) or SSH), a GitHub repository as OWNER/REPO or HOST/OWNER/REPO (needs gh), or a local path: absolute, or relative to the current directory starting with ./ or ../',
   )
   .argument(
     '[path]',
@@ -422,7 +431,8 @@ try {
   if (process.argv.length === 2) program.outputHelp();
   else await program.parseAsync();
 } catch (error) {
-  console.error(marked('failed', error.message, process.stderr));
+  // Some errors, such as add's from gh, carry details for lines of their own.
+  fail(error.message, error.details);
   // Set for a command that a signal stopped.
   process.exitCode = error.exitCode ?? 1;
 }

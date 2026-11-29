@@ -78,10 +78,28 @@ named after its project, so without a name `add` uses the project's ID. It's
 an error to give a repository the home already has another name, or to add
 another repository under a name the home already uses.
 
-`<source>` is an HTTP(S) or SSH clone URL, or a local path. A local path is
-absolute, or starts with `./` or `../` and is relative to where you run
-`add`. The config stores a relative path from the home root, such as
+`<source>` is an HTTP(S) or SSH clone URL, a GitHub repository as
+`OWNER/REPO`, or a local path. A local path is absolute, or starts with `./`
+or `../` and is relative to where you run `add`, so it never reads as
+`OWNER/REPO`. The config stores a relative path from the home root, such as
 `./vendor/lib` or `../shared/lib`.
+
+`OWNER/REPO` needs the [GitHub CLI](#github-cli). `add` asks each host gh is
+logged in to for the repository, starting with the default one, which is
+github.com unless `GH_HOST` names another, and uses the first host where your
+account there can see it. So repositories on different hosts work the same
+way, each with the account gh uses there:
+
+```sh
+npx ultrahome add example/payments
+```
+
+The config stores the clone URL from that host, such as
+`https://github.example.com/example/payments.git`, in the protocol gh clones
+with there (`gh config get git_protocol -h <host>`). The URL names the host,
+so later clones, fetches, and pulls go to the same place, and teammates
+without gh can clone it too. To choose the host yourself, write
+`HOST/OWNER/REPO`, such as `github.example.com/example/payments`.
 
 If the clone fails, the project stays in the config. Run `add` again, or
 `setup`, to retry.
@@ -399,12 +417,15 @@ the function with `function ultrahome; npx ultrahome $argv; end`.
 ## GitHub CLI
 
 Install the [GitHub CLI](https://cli.github.com) (`gh`) and log in with
-`gh auth login` to each GitHub host you use. With gh installed, Ultrahome
-signs in to HTTPS remotes with gh's account for their host when it clones,
-fetches, or pulls: in `add`, `setup`, `fetch`, `pull`, and in `status` and
-`checkout` with `--fetch`. Like `gh repo clone`, it gives Git gh's token in
-place of any other credential helper, for each host gh is logged in to.
-Other hosts, and SSH remotes, work as before.
+`gh auth login` to each GitHub host you use. With gh installed, Ultrahome:
+
+- Adds projects by `OWNER/REPO`, from the first host that has them. See
+  [add](#add).
+- Signs in to HTTPS remotes with gh's account for their host when it clones,
+  fetches, or pulls: in `add`, `setup`, `fetch`, `pull`, and in `status` and
+  `checkout` with `--fetch`. Like `gh repo clone`, it gives Git gh's token in
+  place of any other credential helper, for each host gh is logged in to.
+  Other hosts, and SSH remotes, work as before.
 
 Ultrahome asks gh which hosts it's logged in to once per command, and only
 when the command reaches a remote. To have your own `git` commands in a

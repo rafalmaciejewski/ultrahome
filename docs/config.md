@@ -76,6 +76,11 @@ Each entry in the config's `projects` is a project object, which registers a
 Git repo under that ID and clones it at `<home>/<id>`. Spaces link to that
 checkout instead of cloning it again, so each project has a single checkout.
 
+`ultrahome add OWNER/REPO` stores the clone URL that it found with the GitHub
+CLI, which names the repository's host, such as
+`https://github.example.com/example/payments.git`. See
+[add](commands.md#add).
+
 A checkout at a project's path counts as that project when any of its Git
 remotes points to the project's repository. Ultrahome compares the host and
 path, ignoring the protocol, port, user name, a trailing `.git`, and letter

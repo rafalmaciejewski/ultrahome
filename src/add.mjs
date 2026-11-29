@@ -13,27 +13,36 @@ import {
   sameRemote,
 } from './config.mjs';
 import { atomic } from './filesystem.mjs';
+import { findRepository, parseShortForm } from './gh.mjs';
 import { inspectHome } from './preflight.mjs';
+import { note } from './report.mjs';
 import { connectProject, restoreConfig } from './setup.mjs';
 import { withLock } from './state.mjs';
 
-// A relative local path starts with ./ or ../, which sets it apart from
-// other sources.
+// A relative path starts with ./ or ../, so that OWNER/REPO always names a
+// GitHub repository.
 const RELATIVE = /^\.\.?(?:\/|$)/;
 
-// Checks that `source` is a clone URL, an absolute path, or a relative path
-// that starts with ./ or ../.
-function checkSource(source) {
+// The clone URL or local path that `add` clones `source` from. A clone URL,
+// an absolute path, or a relative path stays as it is. Anything else names
+// a GitHub repository, as OWNER/REPO or HOST/OWNER/REPO, and becomes the
+// clone URL that gh finds for it.
+function resolveSource(source) {
   if (
     !source.trim() ||
     !isLocalPath(source) ||
     path.isAbsolute(source) ||
     RELATIVE.test(source)
   )
-    return;
-  throw new Error(
-    `${source} isn't a clone URL. Start a local path with ./ or ../, such as ./${source}`,
-  );
+    return source;
+  const short = parseShortForm(source);
+  if (!short)
+    throw new Error(
+      `${source} isn't a clone URL or a GitHub repository (OWNER/REPO). Start a local path with ./ or ../, such as ./${source}`,
+    );
+  const { name, host, remote } = findRepository(short);
+  note(`Found ${name} on ${host}`);
+  return remote;
 }
 
 // `add` takes a local path relative to where it runs. Configs store it
@@ -78,8 +87,8 @@ function existingId(root, cwd, source) {
 // Adds the project from `source` at `projectPath`, a path from the home root.
 // A path that ends with a slash names only the space, and without a path,
 // the project goes in the space at `cwd`.
-export function add(root, source, projectPath, cwd = root) {
-  checkSource(source);
+export function add(root, given, projectPath, cwd = root) {
+  const source = resolveSource(given);
   const named = projectPath !== undefined && !projectPath.endsWith('/');
   const parsed = parseEntry(
     named ? projectPath : defaultPath(root, projectPath, cwd, source),
