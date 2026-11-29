@@ -122,8 +122,8 @@ Every directory in the home outside the projects counts as a space, even
 before the config declares it. `ultrahome add` run in a directory declares
 its space, and any parent spaces, when it links the project there.
 
-To remove a space, delete it here and run `ultrahome setup`. See
-[remove](commands.md#remove).
+To remove a space, run `ultrahome remove <space>`, or delete it here and run
+`ultrahome setup`. See [remove](commands.md#remove).
 
 Spaces used to be called groups. A config can still use `groups` in place of
 `spaces`, at any level. Ultrahome reads it, `validate` and `setup` warn about

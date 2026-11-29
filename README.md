@@ -121,7 +121,7 @@ take `--only <ids>` to work on some of those projects, such as
 | ----------------------------------- | ---------------------------------------------------------------------- |
 | `init [dir]`                        | Create a home                                                          |
 | `add <source> [path]`               | Add a project, such as `payments`, `checkout/`, or `checkout/payments` |
-| `remove <path>`                     | Remove a space link, or a project from the home (alias `rm`)           |
+| `remove <path>`                     | Remove a project, a space link, or a space (alias `rm`)                |
 | `move <path> <destination>`         | Move a project into another space, creating it if needed (alias `mv`)  |
 | `setup`                             | Clone projects, create links and agent files, and validate             |
 | `status [--fetch] [--json]`         | Show the branch and changes of the home and each project in it         |

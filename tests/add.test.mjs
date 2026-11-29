@@ -159,10 +159,17 @@ test('add and remove resolve ./, .., and absolute paths from the current directo
     team: { projects: ['c'] },
     other: { projects: [] },
   });
-  assert.match(
-    ultrahome(['rm', '.'], { dir: team, failure: true }),
-    /team is a space/,
-  );
+  // Not the space it runs in, or one above it.
+  fs.mkdirSync(path.join(team, 'sub'));
+  for (const [target, dir] of [
+    ['.', team],
+    ['..', path.join(team, 'sub')],
+  ])
+    assert.match(
+      ultrahome(['rm', target], { dir, failure: true }),
+      /You're in team\. To remove that space, run npx ultrahome remove team from the home root\./,
+    );
+  assert.deepEqual(Object.keys(spaces()), ['team', 'other']);
 });
 
 test('add keeps existing links and retries failed clones', (t) => {

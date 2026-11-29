@@ -233,6 +233,34 @@ export function disconnectProject({ layout, state, search }, entry) {
   return errors;
 }
 
+// Removes the links of `spaces`, a space and its subspaces that the layout no
+// longer has, and Ultrahome's entries in their Claude Code settings and in
+// their parents'. Removes their directories once nothing else is in them, as
+// setup does for dropped spaces. Returns what went wrong, and what it
+// removed.
+export function disconnectSpace({ layout, state, search }, spaces) {
+  const { root } = layout;
+  const errors = [];
+  const within = (entry) =>
+    spaces.some((space) => entry.startsWith(space + path.sep));
+  const links = [...state.links.keys()].filter(within);
+  // Before removal, while state still lists the links.
+  const settings = syncAgentSettings(layout, state, [
+    ...spaces,
+    ...spacesOf(links),
+  ]);
+  const removed = [
+    ...removeObsoleteLinks(root, state, layout.links, errors, within),
+    ...settings.removed,
+  ];
+  const depth = (space) => space.split(path.sep).length;
+  const deepest = [...spaces].sort((a, b) => depth(b) - depth(a));
+  removed.push(...removeEmptySpaces(root, deepest));
+  writeIgnores(root, checkedIgnore(root, ignoredPaths(layout, state)), search);
+  syncGuard(root, state);
+  return { errors, removed, updated: settings.updated };
+}
+
 // Brings the whole home in line with its config. It runs only from the home
 // root, since parent spaces' settings and the shared checkouts depend on
 // every space.

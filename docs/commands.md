@@ -111,8 +111,8 @@ npx ultrahome remove <path>
 npx ultrahome rm <path>
 ```
 
-Takes `<path>` out of `.ultrahome.json`. Paths are relative to where you run
-it, like `add`.
+Takes `<path>`, a project, a space's link to one, or a space, out of
+`.ultrahome.json`. Paths are relative to where you run it, like `add`.
 
 For a link in a space, `remove` deletes the link and keeps the checkout at the
 home root. When no other space links to it, it tells you how to remove that
@@ -124,11 +124,20 @@ ignored by the home until you delete it, and `remove`, `setup`, and `validate`
 tell you how. `remove` refuses a project that spaces still link to, so remove
 those links first.
 
-`remove` doesn't take out spaces, and a space keeps its place in the config
-after you remove its last link. To remove a space, delete it from
-`.ultrahome.json` and run `setup`. That removes the space's links and
-Ultrahome's entries in its Claude Code settings. Then delete what's left of
-its directory, such as its `AGENTS.md` and `CLAUDE.md`, and commit the change.
+A space keeps its place in the config after you remove its last link. To
+remove the space itself, name it, with or without a trailing slash, from
+outside it:
+
+```sh
+npx ultrahome remove checkout
+```
+
+That takes the space and its subspaces out of the config, deletes their
+links, and removes Ultrahome's entries from their Claude Code settings and
+their parent spaces'. The checkouts stay at the home root, and `remove` names
+the ones no space links anymore. It keeps the space's own files, such as its
+`AGENTS.md` and `CLAUDE.md`, and says how to delete them, and a directory
+with nothing else in it goes with the space. Then commit the change.
 
 ## move
 

@@ -83,6 +83,79 @@ test('remove keeps the formatting of the rest of the config', (t) => {
   );
 });
 
+test('remove takes out a space with its subspaces and links, and keeps the rest', (t) => {
+  const { home, git, read, source, ultrahome, command } = fixture(t);
+  const remote = (name) => JSON.stringify(source(name));
+  fs.writeFileSync(
+    path.join(home, '.ultrahome.json'),
+    `{
+  "version": 1,
+  "projects": {
+    "a": { "remote": ${remote('a')} },
+    "b": { "remote": ${remote('b')} },
+    "c": { "remote": ${remote('c')} }
+  },
+  "spaces": {
+    "team": { "projects": ["a"], "spaces": { "sub": { "projects": ["b"] } } },
+    "other": { "projects": ["a"] },
+    "work": {
+      "projects": ["a"],
+      "groups": { "back": { "projects": ["c"] }, "front": {} }
+    }
+  }
+}
+`,
+  );
+  command('setup');
+  fs.writeFileSync(path.join(home, 'team/AGENTS.md'), '# Team\n');
+  command('setup');
+
+  // With the trailing slash that shells complete.
+  const lines = ultrahome(['remove', 'team/']).split('\n');
+  assert.match(lines[0], /^Removed team\/a, team\/sub\/b, /);
+  assert.deepEqual(lines.slice(1), [
+    '  No space links b now, and its checkout stays at the home root. To remove that too, run npx ultrahome remove b from the home root.',
+    '  team still has AGENTS.md and CLAUDE.md, which Ultrahome leaves to you. To remove them too, run rm -rf team from the home root, then commit the change.',
+    '✔ Removed the space team',
+  ]);
+  const text = read();
+  assert(text.includes('    "other": { "projects": ["a"] },\n'), text);
+  assert.deepEqual(Object.keys(JSON.parse(text).spaces), ['other', 'work']);
+  assert.deepEqual(fs.readdirSync(path.join(home, 'team')).sort(), [
+    'AGENTS.md',
+    'CLAUDE.md',
+  ]);
+  assert(fs.lstatSync(path.join(home, 'other/a')).isSymbolicLink());
+  for (const id of ['a', 'b'])
+    assert(fs.lstatSync(path.join(home, id)).isDirectory());
+  assert.doesNotMatch(read('', '.gitignore'), /team\//);
+  assert.doesNotMatch(read('', '.ignore'), /team\//);
+  command('validate');
+
+  // A subspace, from its parent, in a config that still calls spaces groups.
+  // Nothing else is in its directory, so that goes too, and the parent's
+  // settings lose its project.
+  assert.match(
+    ultrahome(['rm', 'back'], { dir: path.join(home, 'work') }),
+    /^Removed work\/back\/c, work\/back\/\.claude\/settings\.json, work\/back\/\n {2}Updated work\/\.claude\/settings\.json\n {2}No space links c now.*\n✔ Removed the space work\/back$/,
+  );
+  assert.deepEqual(
+    JSON.parse(read('work', '.claude/settings.json')).permissions,
+    { additionalDirectories: ['../a'] },
+  );
+  assert.deepEqual(JSON.parse(read()).spaces.work, {
+    projects: ['a'],
+    spaces: { front: {} },
+  });
+  assert(!exists(path.join(home, 'work/back')));
+  assert.equal(git(home, 'check-ignore', 'c'), 'c');
+
+  // The last space at its level.
+  ultrahome(['remove', 'front'], { dir: path.join(home, 'work') });
+  assert(read().includes('      "spaces": {}\n'), read());
+  command('validate');
+});
+
 test('remove keeps the checkout and says how to delete it', (t) => {
   const { home, git, read, source, config, ultrahome, command } = fixture(t);
   config({ projects: { busy: { remote: source('source-busy') } } });
@@ -121,8 +194,7 @@ test('remove refuses what other entries depend on and leaves the config untouche
   const failures = [
     [['remove', 'a'], /Spaces link to a: other\/a, team\/sub\/a/],
     [['remove', 'b'], /Spaces link to b: team\/sub\/b\. Remove those links/],
-    [['remove', 'team'], /team is a space/],
-    [['remove', 'missing'], /missing is not a project/],
+    [['remove', 'missing'], /missing is not a project or space/],
     [['remove', '../a'], /Invalid project path/],
   ];
   for (const [args, message] of failures)

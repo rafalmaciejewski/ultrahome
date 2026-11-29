@@ -110,15 +110,19 @@ program
   .command('remove')
   .alias('rm')
   .description(
-    'Remove a space link, or a project (its checkout stays until you delete it)',
+    'Remove a space link, a project (its checkout stays until you delete it), or a space with its links',
   )
   .argument(
     '<path>',
-    'Project path relative to the current directory (e.g. team/api)',
+    'Path of a project or space relative to the current directory (e.g. team/api or team)',
   )
   .action(async (projectPath) => {
     const home = findHome();
-    process.exitCode = await remove(home.root, fromRoot(home, projectPath));
+    process.exitCode = await remove(
+      home.root,
+      fromRoot(home, projectPath),
+      home.here,
+    );
   });
 
 program
