@@ -107,7 +107,7 @@ test('checkout skips projects it cannot switch, and --force switches uncommitted
     resultLine(
       '–',
       'missing-branch',
-      "has no branch nope, locally or from origin. If it's new, run git -C missing-branch fetch origin.",
+      "has no branch nope, locally or from origin. If it's new, run npx ultrahome checkout --fetch.",
     ),
   ])
     assert.match(output, line);

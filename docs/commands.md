@@ -187,9 +187,21 @@ and how many files are changed, untracked, or in conflict. A project that's
 clean and in step with its upstream gets a `✔`, and one that needs attention
 gets a `!`, such as one with no upstream branch or a detached `HEAD`.
 
-`status` doesn't fetch, so ahead and behind count from your last fetch. It
-exits with an error only when it can't check a project, such as one that
-isn't cloned yet.
+Ahead and behind count from your last fetch. With `--fetch`, `status`
+fetches each project first. It exits with an error only when it can't check
+a project, such as one that isn't cloned yet.
+
+## fetch
+
+```sh
+npx ultrahome fetch
+```
+
+Fetches every project, in the same projects that [`pull`](#pull) works on,
+without changing any branch or file. Each project fetches the remote that
+points to its repository, so a fork setup that keeps the project as
+`upstream` fetches `upstream`. Like `pull`, it works on several projects at
+once, and a fetch that needs to prompt runs again where Git can ask.
 
 ## pull
 
@@ -230,8 +242,9 @@ repository, so a fork setup that keeps the project as `upstream` switches to
 `upstream`'s default branch. When there's no local branch of that name yet,
 `checkout` creates one that tracks the remote's.
 
-`checkout` doesn't fetch. It works on several projects at once and gives each
-a line, like [`pull`](#pull). It skips a project that has uncommitted changes
+`checkout` doesn't fetch unless you add `--fetch`, which finds a default
+branch that's new on the remote. It works on several projects at once and
+gives each a line, like [`pull`](#pull). It skips a project that has uncommitted changes
 to tracked files. With `--force`, it switches those projects too: Git carries
 the changes over to the default branch, and refuses to switch a project when
 that would overwrite them.

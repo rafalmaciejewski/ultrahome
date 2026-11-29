@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Command } from 'commander';
 import { add } from './add.mjs';
 import { checkout } from './checkout.mjs';
+import { fetch } from './fetch.mjs';
 import { setDefaultBranch, setDefaultBranches } from './default-branch.mjs';
 import { init } from './init.mjs';
 import { findConfig } from './config.mjs';
@@ -141,9 +142,20 @@ program
   .description(
     'Show the branch and changes of every project in the current space (the whole home from its root), or of the current project',
   )
+  .option('--fetch', 'Fetch each project first')
+  .action(async (options) => {
+    const { root, here } = findHome();
+    process.exitCode = await status(root, here, options);
+  });
+
+program
+  .command('fetch')
+  .description(
+    'Fetch every project in the current space (the whole home from its root), or the current project, without changing its branch',
+  )
   .action(async () => {
     const { root, here } = findHome();
-    process.exitCode = await status(root, here);
+    process.exitCode = await fetch(root, here);
   });
 
 program
@@ -169,9 +181,13 @@ program
     '-f, --force',
     'Switch projects with uncommitted changes too: Git carries the changes over, and refuses to overwrite them',
   )
-  .action(async ({ force }) => {
+  .option(
+    '--fetch',
+    'Fetch each project first, to find default branches that are new',
+  )
+  .action(async (options) => {
     const { root, here } = findHome();
-    process.exitCode = await checkout(root, here, { force });
+    process.exitCode = await checkout(root, here, options);
   });
 
 program

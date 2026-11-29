@@ -1,3 +1,4 @@
+import { fetchInTerminal, fetchProject, gitNow } from './fetch.mjs';
 import { eachProject } from './projects.mjs';
 import { done, failed, marked } from './report.mjs';
 
@@ -69,18 +70,34 @@ function summary(results) {
   return failures ? 1 : 0;
 }
 
+// Reads the status of the project at `checkout`, running Git with `run`.
+async function readStatus(checkout, run) {
+  const result = await run(checkout, ['status', '--porcelain=v2', '--branch']);
+  if (!result.ok) return failed("couldn't read its status", result.message);
+  return describe(parseStatus(result.message));
+}
+
 // Shows each project's branch, how it compares to its upstream branch as of
-// the last fetch, and its uncommitted changes, several projects at once.
-export function status(root, here) {
+// the last fetch, or a new one if `fetch` is set, and its uncommitted
+// changes, several projects at once.
+export function status(root, here, { fetch = false } = {}) {
   return eachProject(root, here, {
-    verb: 'Checking',
+    verb: fetch ? 'Fetching' : 'Checking',
+    idle: fetch ? 'Connecting' : undefined,
     stopped: 'Stopped checking projects.',
     summary,
-    async task({ checkout }, background) {
-      const args = ['status', '--porcelain=v2', '--branch'];
-      const result = await background(checkout, args);
-      if (!result.ok) return failed("couldn't read its status", result.message);
-      return describe(parseStatus(result.message));
+    async task(item, background) {
+      if (fetch) {
+        const { failure } = await fetchProject(item, background);
+        if (failure) return failure;
+      }
+      return readStatus(item.checkout, background);
     },
+    // A fetch that needed to prompt runs again on the terminal.
+    retry:
+      fetch &&
+      ((item) =>
+        fetchInTerminal(item) ??
+        readStatus(item.checkout, gitNow(item.checkout))),
   });
 }
