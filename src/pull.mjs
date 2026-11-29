@@ -1,3 +1,4 @@
+import { ghCredentials } from './gh.mjs';
 import { currentBranch, git, gitInTerminal, hasChanges } from './git.mjs';
 import { eachProject } from './projects.mjs';
 import { done, failed, skipped } from './report.mjs';
@@ -38,7 +39,12 @@ function pulled(checkout, before, force) {
 // pulls, and applies them again. If they conflict, Git leaves the conflicts
 // in the checkout and keeps the changes stashed.
 export function pull(root, here, { force = false, json = false, only } = {}) {
-  const args = force ? ['pull', '--autostash'] : ['pull'];
+  // Asks gh for its hosts only once a project pulls.
+  const args = () => [
+    ...ghCredentials(),
+    'pull',
+    ...(force ? ['--autostash'] : []),
+  ];
   return eachProject(root, here, {
     json,
     only,
@@ -57,14 +63,14 @@ export function pull(root, here, { force = false, json = false, only } = {}) {
           'has uncommitted changes. Commit or stash them, or run npx ultrahome pull --force.',
         );
       const before = head(checkout);
-      const result = await background(checkout, [...args, '--progress']);
+      const result = await background(checkout, [...args(), '--progress']);
       if (!result.ok) return failed("couldn't pull", result.message);
       return pulled(checkout, before, force);
     },
     // Git shows its own output and prompts on the terminal.
     retry({ checkout }) {
       const before = head(checkout);
-      if (!gitInTerminal(checkout, args, { GIT_MERGE_AUTOEDIT: 'no' }))
+      if (!gitInTerminal(checkout, args(), { GIT_MERGE_AUTOEDIT: 'no' }))
         return failed("couldn't pull. See Git's output above.");
       return pulled(checkout, before, force);
     },

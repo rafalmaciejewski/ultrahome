@@ -395,6 +395,20 @@ Bash works the same way with `completion bash` and `~/.bashrc`. For fish,
 save the script as `~/.config/fish/completions/ultrahome.fish`, and define
 the function with `function ultrahome; npx ultrahome $argv; end`.
 
+## GitHub CLI
+
+Install the [GitHub CLI](https://cli.github.com) (`gh`) and log in with
+`gh auth login` to each GitHub host you use. With gh installed, Ultrahome
+signs in to HTTPS remotes with gh's account for their host when it clones,
+fetches, or pulls: in `add`, `setup`, `fetch`, `pull`, and in `status` and
+`checkout` with `--fetch`. Like `gh repo clone`, it gives Git gh's token in
+place of any other credential helper, for each host gh is logged in to.
+Other hosts, and SSH remotes, work as before.
+
+Ultrahome asks gh which hosts it's logged in to once per command, and only
+when the command reaches a remote. To have your own `git` commands in a
+checkout use gh's login too, run `gh auth setup-git`.
+
 ## JSON output
 
 `status`, `pull`, and `validate` take `--json`, for agents and scripts. They

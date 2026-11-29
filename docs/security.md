@@ -10,6 +10,9 @@ Ultrahome limits what a home commit can do:
 - **Clone sources.** Projects clone only over HTTP(S), SSH, or from a local
   path. Ultrahome rejects other Git transports, such as remote helpers, and
   credentials in URLs.
+- **GitHub credentials.** With the GitHub CLI installed, Ultrahome gives Git
+  gh's token only for HTTPS remotes on the hosts gh is logged in to, as gh's
+  own Git commands do, so a project's remote can't send it anywhere else.
 - **Local state.** Ultrahome refuses to run while Git tracks its `.ultrahome/`
   directory, because its contents would come from whoever made the commit.
 - **Fetch guard.** Checkouts are ignored files in the home, and Git deletes or

@@ -1,3 +1,4 @@
+import { ghCredentials } from './gh.mjs';
 import { git, gitInTerminal, matchingRemote } from './git.mjs';
 import { eachProject } from './projects.mjs';
 import { done, failed } from './report.mjs';
@@ -20,6 +21,7 @@ function updatedRefs(message) {
 // or else undefined and how many refs it updated.
 export async function fetchProject(item, background) {
   const result = await background(item.checkout, [
+    ...ghCredentials(),
     'fetch',
     '--progress',
     remoteOf(item),
@@ -31,7 +33,9 @@ export async function fetchProject(item, background) {
 // Fetches the project of `item` on the terminal, where Git can prompt.
 // Returns why it failed, if it did.
 export function fetchInTerminal(item) {
-  if (!gitInTerminal(item.checkout, ['fetch', remoteOf(item)]))
+  if (
+    !gitInTerminal(item.checkout, [...ghCredentials(), 'fetch', remoteOf(item)])
+  )
     return failed("couldn't fetch. See Git's output above.");
 }
 

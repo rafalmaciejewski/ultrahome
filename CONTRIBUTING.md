@@ -22,7 +22,9 @@ The tests in `tests/` run the CLI against real Git repositories in temporary
 directories. Each `*.test.mjs` file covers one area, and Node runs the files
 in parallel. Shared fixtures live in `tests/helpers.mjs`. The search tests
 need [ripgrep](https://github.com/BurntSushi/ripgrep) and are skipped without
-it, except in CI, where they fail instead.
+it, except in CI, where they fail instead. The GitHub CLI tests put a
+stand-in for `gh` on `PATH`, and one serves a repository over HTTPS with a
+certificate that it makes with `openssl`, so it's skipped without it.
 
 The lockfile is `npm-shrinkwrap.json` and ships with the package, so `npx`
 users get the exact dependency versions tested here. `npm install` updates it

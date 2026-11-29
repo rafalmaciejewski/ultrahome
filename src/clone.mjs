@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import path from 'node:path';
 import { META } from './config.mjs';
 import { temporary } from './filesystem.mjs';
+import { ghCredentials } from './gh.mjs';
 import { git, TRANSPORTS } from './git.mjs';
 import { done, failed } from './report.mjs';
 import { gitOutput, runTasks } from './tasks.mjs';
@@ -10,6 +11,7 @@ function cloneArgs(spec, checkout, ...options) {
   const branch = spec.defaultBranch ? ['--branch', spec.defaultBranch] : [];
   return [
     ...TRANSPORTS,
+    ...ghCredentials(),
     'clone',
     ...options,
     ...branch,
