@@ -85,13 +85,10 @@ cd team-home
 Add your projects, each into a space:
 
 ```sh
-npx ultrahome add example/storefront checkout/
-npx ultrahome add example/payments checkout/
-npx ultrahome add example/shipping fulfillment/
+npx ultrahome add git@github.com:example/storefront.git checkout/
+npx ultrahome add git@github.com:example/payments.git checkout/
+npx ultrahome add git@github.com:example/shipping.git fulfillment/
 ```
-
-Without the GitHub CLI, use clone URLs, such as
-`git@github.com:example/storefront.git`.
 
 Write an `AGENTS.md` in each space that tells agents what it's for, then
 commit the home and push it so you can share it.

@@ -19,19 +19,9 @@ import { remove } from './remove.mjs';
 import { run } from './run.mjs';
 import { findHome } from './preflight.mjs';
 import { pull } from './pull.mjs';
-import {
-  done,
-  fail,
-  marked,
-  nameWidth,
-  note,
-  report,
-  row,
-  warn,
-} from './report.mjs';
+import { done, marked, nameWidth, note, report, row } from './report.mjs';
 import { setup } from './setup.mjs';
 import { status } from './status.mjs';
-import { checkForUpdate, shouldCheck, updateNotice } from './update.mjs';
 import { validate } from './validate.mjs';
 import {
   createWorktree,
@@ -90,7 +80,7 @@ program
   )
   .argument(
     '<source>',
-    'Git clone URL (HTTP(S) or SSH), a GitHub repository as OWNER/REPO or HOST/OWNER/REPO (needs gh), or a local path: absolute, or relative to the current directory starting with ./ or ../',
+    'Git clone URL (HTTP(S) or SSH), or a local path relative to the current directory',
   )
   .argument(
     '[path]',
@@ -288,9 +278,6 @@ program
     process.exitCode = validate(root, here, options);
   });
 
-// A newer release that an earlier run found, told after the command's own
-// output.
-const latest = shouldCheck(version) ? checkForUpdate(version) : undefined;
 const worktree = program
   .command('worktree')
   .description(
@@ -439,9 +426,7 @@ try {
   if (process.argv.length === 2) program.outputHelp();
   else await program.parseAsync();
 } catch (error) {
-  // Some errors, such as add's from gh, carry details for lines of their own.
-  fail(error.message, error.details);
+  console.error(marked('failed', error.message, process.stderr));
   // Set for a command that a signal stopped.
   process.exitCode = error.exitCode ?? 1;
 }
-if (latest) warn(updateNotice(latest, version));
