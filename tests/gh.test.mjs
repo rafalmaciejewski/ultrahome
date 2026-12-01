@@ -69,8 +69,14 @@ function withoutGh(base) {
   return { ...rest, PATH: dir };
 }
 
-test('Git signs in to HTTPS remotes with gh, in place of other credential helpers', async (t) => {
-  const { base, git, commit, source, ultrahome } = fixture(t);
+// The password the test server takes.
+const token = 'gho_test';
+
+// Serves a bare copy of `local` over HTTPS as example/payments.git, with a
+// certificate made by openssl, until the test ends. The server takes only
+// `token` as the password. Returns the server's host and the bare
+// repository's path, or nothing without openssl.
+async function serve(t, base, git, local) {
   const key = path.join(base, 'key.pem');
   const cert = path.join(base, 'cert.pem');
   const openssl = spawnSync(
@@ -81,14 +87,10 @@ test('Git signs in to HTTPS remotes with gh, in place of other credential helper
     ],
     { stdio: 'ignore' },
   );
-  if (openssl.error || openssl.status !== 0) {
-    t.skip('needs openssl');
-    return;
-  }
-  const local = source('payments');
+  if (openssl.error || openssl.status !== 0) return;
   const served = path.join(base, 'served');
-  git(base, 'clone', '-q', '--bare', local, `${served}/example/payments.git`);
-  const token = 'gho_test';
+  const bare = `${served}/example/payments.git`;
+  git(base, 'clone', '-q', '--bare', local, bare);
   const server = spawn(
     process.execPath,
     [path.join(root, 'tests/https-server.mjs'), served, token, key, cert],
@@ -99,15 +101,14 @@ test('Git signs in to HTTPS remotes with gh, in place of other credential helper
     server.stdout.once('data', (data) => resolve(String(data).trim()));
     server.once('exit', (code) => reject(new Error(`Server exited ${code}`)));
   });
-  const host = `127.0.0.1:${port}`;
-  const gh = fakeGh(path.join(base, 'gh'), {
-    hosts: [host],
-    tokens: { [host]: token },
-  });
-  // Git trusts the test's certificate, reads no other config, and has a
-  // credential helper of its own whose password the server refuses.
-  fs.writeFileSync(path.join(base, 'gitconfig'), '');
-  const isolated = (env) => ({
+  return { host: `127.0.0.1:${port}`, bare };
+}
+
+// `env` with Git trusting the test's certificate, reading no config but the
+// global file `base/gitconfig`, and having a general credential helper whose
+// password the server refuses.
+function isolated(base, env) {
+  return {
     ...env,
     GIT_SSL_NO_VERIFY: '1',
     GIT_CONFIG_NOSYSTEM: '1',
@@ -115,21 +116,82 @@ test('Git signs in to HTTPS remotes with gh, in place of other credential helper
     GIT_CONFIG_COUNT: '1',
     GIT_CONFIG_KEY_0: 'credential.helper',
     GIT_CONFIG_VALUE_0: '!f() { echo username=other; echo password=wrong; }; f',
+  };
+}
+
+test('Git signs in to HTTPS remotes with gh, in place of other credential helpers', async (t) => {
+  const { base, git, commit, source, ultrahome } = fixture(t);
+  const local = source('payments');
+  const served = await serve(t, base, git, local);
+  if (!served) {
+    t.skip('needs openssl');
+    return;
+  }
+  const { host, bare } = served;
+  const gh = fakeGh(path.join(base, 'gh'), {
+    hosts: [host],
+    tokens: { [host]: token },
   });
-  const env = isolated(gh.env);
+  fs.writeFileSync(path.join(base, 'gitconfig'), '');
+  const env = isolated(base, gh.env);
   const url = `https://${host}/example/payments.git`;
   assert.match(ultrahome(['add', url], { env }), /Cloned payments/);
 
   fs.writeFileSync(path.join(local, 'CHANGES.md'), 'more\n');
   commit(local);
-  git(local, 'push', '-q', `${served}/example/payments.git`, 'HEAD');
+  git(local, 'push', '-q', bare, 'HEAD');
   assert.match(ultrahome(['fetch'], { env }), /payments +1 ref updated/);
   assert.match(ultrahome(['pull'], { env }), /payments +pulled 1 commit/);
 
   // Without gh, Git has only the other helper, and the server turns it away.
   const output = ultrahome(['fetch'], {
-    env: isolated(withoutGh(base)),
+    env: isolated(base, withoutGh(base)),
     failure: true,
   });
   assert.match(output, /payments +couldn't fetch/);
+});
+
+test('A credential helper set for the host signs in, in place of gh', async (t) => {
+  const { base, git, commit, source, ultrahome } = fixture(t);
+  const local = source('payments');
+  const served = await serve(t, base, git, local);
+  if (!served) {
+    t.skip('needs openssl');
+    return;
+  }
+  const { host, bare } = served;
+  // gh's account has a token that the server refuses, as when the project
+  // needs another of the user's accounts.
+  const gh = fakeGh(path.join(base, 'gh'), {
+    hosts: [host],
+    tokens: { [host]: 'gho_other_account' },
+  });
+  const gitconfig = path.join(base, 'gitconfig');
+  const key = `credential.https://${host}.helper`;
+  git(base, 'config', '--file', gitconfig, '--add', key, '');
+  git(
+    base,
+    ...['config', '--file', gitconfig, '--add', key],
+    `!f() { echo username=tester; echo password=${token}; }; f`,
+  );
+  const env = isolated(base, gh.env);
+  const url = `https://${host}/example/payments.git`;
+  assert.match(ultrahome(['add', url], { env }), /Cloned payments/);
+
+  fs.writeFileSync(path.join(local, 'CHANGES.md'), 'more\n');
+  commit(local);
+  git(local, 'push', '-q', bare, 'HEAD');
+  assert.match(ultrahome(['fetch'], { env }), /payments +1 ref updated/);
+  assert.match(ultrahome(['pull'], { env }), /payments +pulled 1 commit/);
+  const asked = () =>
+    gh
+      .calls()
+      .some(([command, sub]) => command === 'auth' && sub === 'git-credential');
+  assert.equal(asked(), false);
+
+  // A host helper cleared with an empty value doesn't count, so gh signs in.
+  git(base, 'config', '--file', gitconfig, '--add', key, '');
+  gh.set({ hosts: [host], tokens: { [host]: token } });
+  ultrahome(['fetch'], { env });
+  assert.equal(asked(), true);
 });

@@ -61,7 +61,9 @@ Spaces can nest, and each can have its own skills and instructions.
 You need macOS or Linux, Git, and Node.js 22.20 or later.
 
 We recommend the [GitHub CLI](https://cli.github.com) (`gh`) too, logged in
-with `gh auth login` to each GitHub host you use.
+with `gh auth login` to each GitHub host you use. Ultrahome signs in to those
+hosts over HTTPS with it, unless you've set a Git credential helper for the
+host yourself.
 
 Run Ultrahome with `npx`, as below, rather than installing it globally.
 

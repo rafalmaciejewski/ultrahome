@@ -434,8 +434,13 @@ Install the [GitHub CLI](https://cli.github.com) (`gh`) and log in with
 signs in to HTTPS remotes with gh's account for their host when it clones,
 fetches, or pulls: in `add`, `setup`, `fetch`, `pull`, and in `status` and
 `checkout` with `--fetch`. Like `gh repo clone`, it gives Git gh's token in
-place of any other credential helper, for each host gh is logged in to.
+place of your general credential helpers, for each host gh is logged in to.
 Other hosts, and SSH remotes, work as before.
+
+gh gives Git the token of its active account on the host. If your projects on
+one host need different accounts, set a credential helper for that host,
+such as `credential.https://github.com.helper`, that picks the account.
+Ultrahome leaves a helper set for the host itself in charge of it.
 
 Ultrahome asks gh which hosts it's logged in to once per command, and only
 when the command reaches a remote. To have your own `git` commands in a
