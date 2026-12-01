@@ -92,14 +92,31 @@ export const ghHosts = once(() => {
   );
 });
 
+// Whether the user's Git config names a credential helper for `host`
+// itself, such as the one `gh auth setup-git` writes or one that picks
+// among several gh accounts. An empty value clears the helpers before it.
+function hasOwnHelper(host) {
+  const result = spawnSync(
+    'git',
+    ['config', '--get-all', `credential.https://${host}.helper`],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+  );
+  if (result.status !== 0) return false;
+  const values = result.stdout.split('\n').slice(0, -1);
+  return values.slice(values.lastIndexOf('') + 1).length > 0;
+}
+
 // Git options that sign in to each host gh is logged in to with gh's
 // account there, over HTTPS, as gh's own Git commands do. They replace any
-// other credential helper for those hosts. Empty without gh.
+// general credential helper for those hosts, but not a helper the user set
+// for the host itself. Empty without gh.
 export const ghCredentials = once(() => {
   if (!ghHosts().length) return [];
   const helper = `!${shellQuote(ghPath())} auth git-credential`;
-  return ghHosts().flatMap((host) => {
-    const key = `credential.https://${host}.helper`;
-    return ['-c', `${key}=`, '-c', `${key}=${helper}`];
-  });
+  return ghHosts()
+    .filter((host) => !hasOwnHelper(host))
+    .flatMap((host) => {
+      const key = `credential.https://${host}.helper`;
+      return ['-c', `${key}=`, '-c', `${key}=${helper}`];
+    });
 });
